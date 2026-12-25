@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0B2C59">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <title>Treasurer &amp; Vouchers — NHF Digital Office</title>
+
+    <!-- Favicons -->
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" sizes="48x48 32x32 16x16">
+    <link rel="shortcut icon" href="/favicon.ico">
+    <link rel="icon" type="image/png" sizes="48x48" href="/images/favicon-48x48.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="/images/android-chrome-192x192.png">
+    <link rel="icon" type="image/png" sizes="512x512" href="/images/android-chrome-512x512.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon.png">
+    <link rel="manifest" href="/site.webmanifest">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="office.css">
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+
+    <!-- SSO Auth Gate -->
+    <div id="erp-auth-gate" class="erp-auth-gate">
+        <div class="erp-auth-gate-card">
+            <i class="fa-solid fa-spinner fa-spin gate-icon"></i>
+            <h2>Loading Treasurer Suite</h2>
+            <p>Verifying session, active Financial Year, and approval policies...</p>
+        </div>
+    </div>
+
+    <!-- Main ERP Workspace -->
+    <div id="erp-workspace" class="erp-workspace hidden">
+        <div id="erp-sidebar-backdrop" class="erp-sidebar-backdrop hidden"></div>
+        <aside id="erp-sidebar" class="erp-sidebar" aria-label="NHF Office ERP Sidebar"></aside>
+
+        <div class="erp-main">
+            <div class="erp-container">
+                <header id="erp-header" class="erp-header"></header>
+
+                <!-- FY Locked Warning Banner -->
+                <div id="fy-locked-banner" class="erp-banner erp-banner-danger hidden">
+                    <div>
+                        <i class="fa-solid fa-lock"></i>
+                        <strong>Financial Year Locked:</strong> This Financial Year has been closed for audit by the Chairman. Vouchers are read-only; printing and exports remain enabled.
+                    </div>
+                </div>
+
+                <!-- Live Policy Info Strip -->
+                <div id="treasurer-policy-banner" class="erp-banner erp-banner-info">
+                    <div>
+                        <i class="fa-solid fa-shield-halved"></i>
+                        <strong>Active Approval Policy:</strong>
+                        <span id="policy-strip-text">Loading Chairman's live thresholds...</span>
+                    </div>
+                    <span id="user-perm-badge" class="ref-badge">Access: —</span>
+                </div>
+
+                <!-- KPI Summary Grid -->
+                <div class="kpi-grid">
+                    <div class="kpi-card" style="border-top-color: var(--erp-emerald);">
+                        <div class="kpi-top">
+                            <span class="kpi-label">Total Receipts (FY)</span>
+                            <span class="kpi-icon" style="background:#ecfdf5; color:var(--erp-emerald);"><i class="fa-solid fa-arrow-down"></i></span>
+                        </div>
+                        <div class="kpi-value cr-col" id="kpi-total-receipts">₹0.00</div>
+                        <div class="kpi-meta" id="kpi-receipts-count">0 confirmed receipts</div>
+                    </div>
+
+                    <div class="kpi-card" style="border-top-color: var(--erp-danger);">
+                        <div class="kpi-top">
+                            <span class="kpi-label">Total Payments (FY)</span>
+                            <span class="kpi-icon" style="background:#fef2f2; color:var(--erp-danger);"><i class="fa-solid fa-arrow-up"></i></span>
+                        </div>
+                        <div class="kpi-value dr-col" id="kpi-total-payments">₹0.00</div>
+                        <div class="kpi-meta" id="kpi-payments-count">0 approved/disbursed</div>
+                    </div>
+
+                    <div class="kpi-card" style="border-top-color: var(--erp-warning);">
+                        <div class="kpi-top">
+                            <span class="kpi-label">Pending Approval Queue</span>
+                            <span class="kpi-icon" style="background:#fff7ed; color:var(--erp-warning);"><i class="fa-solid fa-hourglass-half"></i></span>
+                        </div>
+                        <div class="kpi-value" id="kpi-pending-count">0</div>
+                        <div class="kpi-meta" id="kpi-pending-amount">₹0.00 awaiting action</div>
+                    </div>
+
+                    <div class="kpi-card" style="border-top-color: var(--erp-purple);">
+                        <div class="kpi-top">
+                            <span class="kpi-label">Physically Archived</span>
+                            <span class="kpi-icon" style="background:#f5f3ff; color:var(--erp-purple);"><i class="fa-solid fa-box-archive"></i></span>
+                        </div>
+                        <div class="kpi-value" id="kpi-archived-count">0</div>
+                        <div class="kpi-meta">Signed hard copies scanned</div>
+                    </div>
+                </div>
+
+                <!-- Module Sub-Tabs -->
+                <div class="erp-tabs" role="tablist">
+                    <button type="button" class="erp-tab-btn active" data-tab="tab-vouchers">
+                        <i class="fa-solid fa-list-check"></i> Vouchers &amp; Approval Queue
+                    </button>
+                    <button type="button" class="erp-tab-btn" data-tab="tab-new-voucher" id="tab-btn-new-voucher">
+                        <i class="fa-solid fa-circle-plus"></i> New Voucher / Requisition
+                    </button>
+                    <button type="button" class="erp-tab-btn" data-tab="tab-donors">
+                        <i class="fa-solid fa-hand-holding-heart"></i> Donor Directory &amp; Receipts
+                    </button>
+                </div>
+
+                <!-- =========================================================
+                     TAB 1: VOUCHERS & APPROVAL QUEUE
+                     ========================================================= -->
+                <section id="tab-vouchers" class="tr-tab-panel">
+                    <div class="erp-toolbar">
+                        <div class="toolbar-filters">
+                            <div class="form-group">
+                                <label for="v-search">Search Voucher / Party / Event</label>
+                                <div class="search-wrap">
+                                    <i class="fa-solid fa-magnifying-glass"></i>
+                                    <input type="text" id="v-search" class="form-control" placeholder="Voucher No, Party, Event, UTR...">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="v-type-filter">Voucher Type</label>
+                                <select id="v-type-filter" class="form-control">
+                                    <option value="all">All Types</option>
+                                    <option value="payment">Payment Vouchers</option>
+                                    <option value="receipt">Donation / Receipt</option>
+                                    <option value="contra">Contra (Cash/Bank)</option>
+                                    <option value="reversal">Reversals</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="v-status-filter">Workflow Status</label>
+                                <select id="v-status-filter" class="form-control">
+                                    <option value="all">All Statuses</option>
+                                    <option value="action_needed">Pending Verification / Approval</option>
+                                    <option value="draft">Draft</option>
+                                    <option value="pending_checker">Pending Checker</option>
+                                    <option value="pending_approver">Pending Final Approver</option>
+                                    <option value="approved">Approved (Ready to Disburse)</option>
+                                    <option value="disbursed">Disbursed</option>
+                                    <option value="physically_archived">Physically Archived</option>
+                                    <option value="returned">Returned for Correction</option>
+                                    <option value="reversed">Reversed</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="v-event-filter">Event / Project Tag</label>
+                                <select id="v-event-filter" class="form-control">
+                                    <option value="all">All Events / Projects</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="toolbar-actions">
+                            <button type="button" id="v-export-excel" class="btn btn-emerald btn-sm">
+                                <i class="fa-solid fa-file-excel"></i> Excel
+                            </button>
+                            <button type="button" id="v-export-csv" class="btn btn-outline btn-sm">
+                                <i class="fa-solid fa-file-csv"></i> CSV
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="table-wrapper">
+                        <table class="erp-table">
+                            <thead>
+                                <tr>
+                                    <th>Voucher No.</th>
+                                    <th>Date</th>
+                                    <th>Type &amp; Tier</th>
+                                    <th>Party / Ledger Head</th>
+                                    <th>Mode / Ref</th>
+                                    <th class="num-col">Amount (₹)</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="vouchers-tbody">
+                                <tr><td colspan="8" class="text-center text-muted">Loading vouchers...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- =========================================================
+                     TAB 2: NEW VOUCHER / EXPENSE REQUISITION / RECEIPT
+                     ========================================================= -->
+                <section id="tab-new-voucher" class="tr-tab-panel hidden">
+                    <form id="voucher-form" class="erp-panel">
+                        <div class="erp-panel-header">
+                            <div>
+                                <h2 class="erp-panel-title" id="voucher-form-title">
+                                    <i class="fa-solid fa-file-invoice-dollar text-emerald"></i> Create Voucher / Expense Requisition
+                                </h2>
+                                <p class="erp-panel-desc">Automatically evaluates Chairman's live approval tier and posts double-entry Dr/Cr ledger rows upon approval.</p>
+                            </div>
+                            <button type="button" id="cancel-edit-voucher-btn" class="btn btn-outline btn-sm hidden">
+                                <i class="fa-solid fa-xmark"></i> Cancel Edit
+                            </button>
+                        </div>
+
+                        <input type="hidden" id="vf-edit-id">
+
+                        <!-- Live Tier Preview Strip -->
+                        <div id="vf-tier-preview" class="erp-banner erp-banner-success hidden">
+                            <div>
+                                <i class="fa-solid fa-diagram-project"></i>
+                                <strong id="vf-tier-label">Tier 1</strong> &mdash;
+                                <span id="vf-tier-route-text">Checker &amp; Approver routing will appear here.</span>
+                            </div>
+                            <span id="vf-tier-res-badge" class="tier-badge tier-3 hidden">Board Resolution Required</span>
+                        </div>
+
+                        <div class="erp-form-grid-3">
+                            <div class="form-group">
+                                <label for="vf-type">Voucher Type *</label>
+                                <select id="vf-type" class="form-control" required>
+                                    <option value="payment">Payment Voucher (Expense / Payout)</option>
+                                    <option value="receipt">Receipt Voucher (Donation / Fee / Grant)</option>
+                                    <option value="contra">Contra Voucher (Cash &harr; Bank Transfer)</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="vf-date">Voucher Date *</label>
+                                <input type="date" id="vf-date" class="form-control" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="vf-amount">Amount (INR) *</label>
+                                <div class="input-prefix-wrap">
+                                    <span class="prefix-symbol">₹</span>
+                                    <input type="number" id="vf-amount" class="form-control" min="0.01" step="0.01" placeholder="0.00" required>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="erp-form-grid-3">
+                            <div class="form-group">
+                                <label for="vf-coa" id="vf-coa-label">Ledger Account Head *</label>
+                                <select id="vf-coa" class="form-control" required>
+                                    <option value="" disabled selected>-- Select Account Head --</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="vf-mode" id="vf-mode-label">Payment / Receipt Mode *</label>
+                                <select id="vf-mode" class="form-control" required>
+                                    <option value="Cash">Cash (Office Petty Cash)</option>
+                                    <option value="UPI">UPI</option>
+                                    <option value="NEFT/RTGS">NEFT / RTGS</option>
+                                    <option value="IMPS">IMPS</option>
+                                    <option value="Cheque">Cheque</option>
+                                    <option value="Bank Transfer">Bank Transfer</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group hidden" id="vf-bank-group">
+                                <label for="vf-bank-account" id="vf-bank-label">Organization Bank Account</label>
+                                <select id="vf-bank-account" class="form-control">
+                                    <option value="">-- Primary NGO Bank (Default) --</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Donor / Member Linking (Visible primarily on Receipt Vouchers) -->
+                        <div class="erp-form-grid-3 hidden" id="vf-donor-row">
+                            <div class="form-group">
+                                <label for="vf-donor-select">Select Registered Donor (Optional)</label>
+                                <select id="vf-donor-select" class="form-control">
+                                    <option value="">-- Walk-in / Enter Party Manually --</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="vf-member-id">Link NHF Member ID (For Passbook)</label>
+                                <input type="text" id="vf-member-id" class="form-control" placeholder="e.g. NHF-2026-0001">
+                                <small class="form-hint">Auto-updates the member's contribution passbook upon approval.</small>
+                            </div>
+                            <div class="form-group" id="vf-80g-wrap">
+                                <label>80G Tax Exemption Status</label>
+                                <div class="toggle-row" style="padding:8px 12px;">
+                                    <span style="font-size:0.82rem; font-weight:600;">Mark 80G Eligible</span>
+                                    <label class="erp-switch">
+                                        <input type="checkbox" id="vf-is-80g">
+                                        <span class="erp-switch-slider"></span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="erp-form-grid-2">
+                            <div class="form-group">
+                                <label for="vf-party" id="vf-party-label">Payee / Vendor / Donor Name *</label>
+                                <input type="text" id="vf-party" class="form-control" placeholder="Full Name or Vendor Name" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="vf-event-tag">Event / Program / Fund Tag</label>
+                                <input type="text" id="vf-event-tag" class="form-control" list="nhf-event-suggestions" placeholder="e.g. Blood Donation Camp 2026, Winter Cloth Drive">
+                                <datalist id="nhf-event-suggestions">
+                                    <option value="Food Campaign">
+                                    <option value="Blood Donation Camp">
+                                    <option value="Cloth Distribution Camp">
+                                    <option value="Help Meritorious Students">
+                                    <option value="Animal Feeding Drive">
+                                    <option value="Office Administration">
+                                    <option value="Corpus & General Fund">
+                                </datalist>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="vf-narration">Narration / Purpose &amp; Item Breakdown *</label>
+                            <textarea id="vf-narration" class="form-control" rows="3" placeholder="Describe the expense, donation purpose, or transfer details clearly for audit..." required></textarea>
+                        </div>
+
+                        <div class="erp-form-grid-3">
+                            <div class="form-group">
+                                <label for="vf-inst-no">UTR / Cheque / Transaction Ref No.</label>
+                                <input type="text" id="vf-inst-no" class="form-control" placeholder="Optional for Cash">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="vf-inst-date">Cheque / Transaction Date</label>
+                                <input type="date" id="vf-inst-date" class="form-control">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="vf-resolution">Board Resolution Ref (Mandatory for Tier 3)</label>
+                                <input type="text" id="vf-resolution" class="form-control" placeholder="e.g. RES/26-27/04">
+                            </div>
+                        </div>
+
+                        <div class="erp-form-grid-2">
+                            <div class="form-group">
+                                <label for="vf-bill-file">Upload Supporting Bill / Invoice / Slip (Private Vault)</label>
+                                <input type="file" id="vf-bill-file" class="form-control" accept="application/pdf,image/*">
+                                <small class="form-hint" id="vf-bill-hint">Stored securely in private bucket (PDF/JPG/PNG).</small>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="vf-physical-loc">Physical Filing Locator (Almirah / Binder / Page)</label>
+                                <input type="text" id="vf-physical-loc" class="form-control" placeholder="e.g. Almirah 1 / Voucher File 26-27 / Page 12">
+                            </div>
+                        </div>
+
+                        <div style="margin-top:20px; display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap;">
+                            <button type="button" id="vf-save-draft-btn" class="btn btn-outline">
+                                <i class="fa-regular fa-floppy-disk"></i> Save as Draft
+                            </button>
+                            <button type="submit" id="vf-submit-btn" class="btn btn-emerald">
+                                <i class="fa-solid fa-paper-plane"></i> Submit for Verification &amp; Approval
+                            </button>
+                        </div>
+                    </form>
+                </section>
+
+                <!-- =========================================================
+                     TAB 3: DONOR DIRECTORY & AUTOMATED RECEIPTS
+                     ========================================================= -->
+                <section id="tab-donors" class="tr-tab-panel hidden">
+                    <form id="donor-form" class="erp-panel">
+                        <div class="erp-panel-header">
+                            <div>
+                                <h2 class="erp-panel-title" id="donor-form-title">
+                                    <i class="fa-solid fa-user-plus text-primary"></i> Register / Edit Donor
+                                </h2>
+                                <p class="erp-panel-desc">Maintain verified donor KYC (PAN/Aadhaar/Address) for audit compliance and instant 80G Donation Receipts.</p>
+                            </div>
+                            <button type="button" id="cancel-donor-edit-btn" class="btn btn-outline btn-sm hidden">
+                                <i class="fa-solid fa-xmark"></i> Cancel Edit
+                            </button>
+                        </div>
+
+                        <input type="hidden" id="df-edit-id">
+
+                        <div class="erp-form-grid-3">
+                            <div class="form-group">
+                                <label for="df-name">Donor Full Name / Organization *</label>
+                                <input type="text" id="df-name" class="form-control" required placeholder="Full Name or Company Name">
+                            </div>
+                            <div class="form-group">
+                                <label for="df-type">Donor Category *</label>
+                                <select id="df-type" class="form-control" required>
+                                    <option value="Individual">Individual</option>
+                                    <option value="Member">NHF Member</option>
+                                    <option value="Corporate/CSR">Corporate / CSR</option>
+                                    <option value="Trust/Foundation">Trust / Foundation</option>
+                                    <option value="Anonymous">Anonymous</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="df-phone">Mobile Number</label>
+                                <input type="tel" id="df-phone" class="form-control" placeholder="+91-XXXXXXXXXX">
+                            </div>
+                        </div>
+
+                        <div class="erp-form-grid-3">
+                            <div class="form-group">
+                                <label for="df-email">Email Address (For Digital Receipts)</label>
+                                <input type="email" id="df-email" class="form-control" placeholder="donor@example.com">
+                            </div>
+                            <div class="form-group">
+                                <label for="df-pan">PAN Number (Required above Policy Limit)</label>
+                                <input type="text" id="df-pan" class="form-control" maxlength="10" placeholder="ABCDE1234F" style="text-transform:uppercase;">
+                            </div>
+                            <div class="form-group">
+                                <label for="df-member-id">Linked NHF Member ID (Optional)</label>
+                                <input type="text" id="df-member-id" class="form-control" placeholder="e.g. NHF-2026-0001">
+                            </div>
+                        </div>
+
+                        <div class="erp-form-grid-2">
+                            <div class="form-group">
+                                <label for="df-address">Full Postal Address</label>
+                                <input type="text" id="df-address" class="form-control" placeholder="Village/Street, City, District, State, PIN">
+                            </div>
+                            <div class="form-group">
+                                <label for="df-notes">Remarks / Notes</label>
+                                <input type="text" id="df-notes" class="form-control" placeholder="Optional reference note">
+                            </div>
+                        </div>
+
+                        <div style="display:flex; justify-content:flex-end; margin-top:12px;">
+                            <button type="submit" id="save-donor-btn" class="btn btn-primary">
+                                <i class="fa-solid fa-floppy-disk"></i> Save Donor Record
+                            </button>
+                        </div>
+                    </form>
+
+                    <div class="erp-toolbar">
+                        <div class="toolbar-filters">
+                            <div class="form-group">
+                                <label for="donor-search">Search Donors (Name, Phone, Email, PAN, Member ID)</label>
+                                <div class="search-wrap">
+                                    <i class="fa-solid fa-magnifying-glass"></i>
+                                    <input type="text" id="donor-search" class="form-control" placeholder="Type to search donors...">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="toolbar-actions">
+                            <button type="button" id="donor-export-excel" class="btn btn-emerald btn-sm">
+                                <i class="fa-solid fa-file-excel"></i> Export Donors
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="table-wrapper">
+                        <table class="erp-table">
+                            <thead>
+                                <tr>
+                                    <th>Donor Name</th>
+                                    <th>Type</th>
+                                    <th>Contact</th>
+                                    <th>PAN / Member ID</th>
+                                    <th class="num-col">Total Given (FY)</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="donors-tbody">
+                                <tr><td colspan="6" class="text-center text-muted">Loading donor directory...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================================
+         VOUCHER REVIEW, APPROVAL, DISBURSEMENT & PHYSICAL ARCHIVE MODAL
+         ========================================================================= -->
+    <div id="voucher-detail-modal" class="erp-modal-overlay hidden">
+        <div class="erp-modal erp-modal-lg">
+            <div class="erp-modal-header">
+                <h3><i class="fa-solid fa-file-invoice-dollar text-primary"></i> <span id="vd-modal-title">Voucher Review</span></h3>
+                <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                    <button type="button" id="vd-print-btn" class="btn btn-outline btn-sm">
+                        <i class="fa-solid fa-print"></i> Print A4 Voucher / Receipt
+                    </button>
+                    <button type="button" id="vd-email-receipt-btn" class="btn btn-warning btn-sm hidden">
+                        <i class="fa-solid fa-envelope"></i> Email Receipt
+                    </button>
+                    <button type="button" id="close-vd-modal" class="erp-modal-close" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+            </div>
+
+            <div class="erp-modal-body">
+                <!-- Populated dynamically by treasurer.js -->
+                <div id="vd-summary-body"></div>
+
+                <!-- Workflow Action Box (Verify / Approve / Return) -->
+                <div id="vd-workflow-box" class="erp-panel hidden" style="margin-top:16px; margin-bottom:0; background:#f8fafc;">
+                    <h4 class="mt-0" style="margin-bottom:12px;"><i class="fa-solid fa-stamp text-primary"></i> Verification &amp; Approval Decision</h4>
+                    <div class="erp-form-grid-2">
+                        <div class="form-group">
+                            <label for="vd-remarks">Remarks / Clarification Note</label>
+                            <input type="text" id="vd-remarks" class="form-control" placeholder="Optional note (required if returning)">
+                        </div>
+                        <div class="form-group" id="vd-res-group">
+                            <label for="vd-resolution-input">Board Resolution Reference</label>
+                            <input type="text" id="vd-resolution-input" class="form-control" placeholder="e.g. RES/26-27/04">
+                        </div>
+                    </div>
+                    <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:10px;">
+                        <button type="button" id="vd-verify-btn" class="btn btn-primary hidden"><i class="fa-solid fa-check"></i> Verify (Checker)</button>
+                        <button type="button" id="vd-approve-btn" class="btn btn-emerald hidden"><i class="fa-solid fa-check-double"></i> Final Approve &amp; Post to Ledger</button>
+                        <button type="button" id="vd-return-btn" class="btn btn-warning hidden"><i class="fa-solid fa-reply"></i> Return for Correction</button>
+                    </div>
+                </div>
+
+                <!-- Disbursement Box (For Approved Payment Vouchers) -->
+                <div id="vd-disburse-box" class="erp-panel hidden" style="margin-top:16px; margin-bottom:0; background:#ecfdf5; border-color:#a7f3d0;">
+                    <h4 class="mt-0" style="margin-bottom:12px; color:#065f46;"><i class="fa-solid fa-money-bill-transfer"></i> Record Payout Disbursement</h4>
+                    <div class="erp-form-grid-2">
+                        <div class="form-group">
+                            <label for="vd-disb-inst-no">UTR / Cheque / Transaction Ref No.</label>
+                            <input type="text" id="vd-disb-inst-no" class="form-control" placeholder="Enter Bank UTR or Cheque No.">
+                        </div>
+                        <div class="form-group">
+                            <label for="vd-disb-inst-date">Disbursement Date</label>
+                            <input type="date" id="vd-disb-inst-date" class="form-control">
+                        </div>
+                    </div>
+                    <button type="button" id="vd-disburse-btn" class="btn btn-emerald" style="margin-top:8px;">
+                        <i class="fa-solid fa-check-circle"></i> Mark as Disbursed
+                    </button>
+                </div>
+
+                <!-- Physical Counter-Upload & Binder Archive Box -->
+                <div id="vd-archive-box" class="erp-panel hidden" style="margin-top:16px; margin-bottom:0; background:#f5f3ff; border-color:#ddd6fe;">
+                    <h4 class="mt-0" style="margin-bottom:12px; color:#5b21b6;"><i class="fa-solid fa-box-archive"></i> Physical Hard-Copy Archive (Signed Voucher Counter-Upload)</h4>
+                    <div class="erp-form-grid-2">
+                        <div class="form-group">
+                            <label for="vd-signed-file">Upload Scanned Wet-Signed Voucher (PDF/Image)</label>
+                            <input type="file" id="vd-signed-file" class="form-control" accept="application/pdf,image/*">
+                        </div>
+                        <div class="form-group">
+                            <label for="vd-archive-loc">Physical File / Binder Location *</label>
+                            <input type="text" id="vd-archive-loc" class="form-control" placeholder="e.g. Almirah 1 / Voucher File 26-27 / Page 14">
+                        </div>
+                    </div>
+                    <button type="button" id="vd-archive-btn" class="btn btn-primary" style="background:var(--erp-purple); margin-top:8px;">
+                        <i class="fa-solid fa-upload"></i> Upload Signed Copy &amp; Mark Physically Archived
+                    </button>
+                </div>
+
+                <!-- Immutable Accounting Reversal Box -->
+                <div id="vd-reversal-box" class="erp-panel hidden" style="margin-top:16px; margin-bottom:0; background:#fef2f2; border-color:#fecaca;">
+                    <h4 class="mt-0" style="margin-bottom:8px; color:#991b1b;"><i class="fa-solid fa-rotate-left"></i> Post Accounting Reversal (Audit-Safe Cancellation)</h4>
+                    <p style="font-size:0.82rem; color:#7f1d1d; margin:0 0 12px 0;">
+                        Approved vouchers cannot be deleted. Posting a reversal creates a counter-entry in the General Ledger that zeroes out this voucher while preserving the complete audit trail.
+                    </p>
+                    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                        <input type="text" id="vd-reversal-reason" class="form-control" style="flex:1 1 240px;" placeholder="Mandatory reason for reversal...">
+                        <button type="button" id="vd-reverse-btn" class="btn btn-danger">
+                            <i class="fa-solid fa-ban"></i> Post Reversal Entry
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="erp-modal-footer">
+                <button type="button" id="vd-close-footer-btn" class="btn btn-outline">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="office-shell.js"></script>
+    <script src="treasurer.js"></script>
+</body>
+</html>
