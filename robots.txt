@@ -1,0 +1,12 @@
+User-agent: *
+Allow: /
+Allow: /favicon.ico
+Allow: /site.webmanifest
+Allow: /images/
+Disallow: /admin.html
+Disallow: /office/
+Disallow: /api/
+
+User-agent: Googlebot-Image
+Allow: /favicon.ico
+Allow: /images/
