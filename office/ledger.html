@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0B2C59">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <title>General Ledger &amp; Statements — NHF Digital Office</title>
+
+    <!-- Favicons -->
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" sizes="48x48 32x32 16x16">
+    <link rel="shortcut icon" href="/favicon.ico">
+    <link rel="icon" type="image/png" sizes="48x48" href="/images/favicon-48x48.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="/images/android-chrome-192x192.png">
+    <link rel="icon" type="image/png" sizes="512x512" href="/images/android-chrome-512x512.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon.png">
+    <link rel="manifest" href="/site.webmanifest">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="office.css">
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+
+    <!-- SSO Auth Gate -->
+    <div id="erp-auth-gate" class="erp-auth-gate">
+        <div class="erp-auth-gate-card">
+            <i class="fa-solid fa-spinner fa-spin gate-icon"></i>
+            <h2>Loading General Ledger</h2>
+            <p>Verifying session, Chart of Accounts, and double-entry books...</p>
+        </div>
+    </div>
+
+    <!-- Main ERP Workspace -->
+    <div id="erp-workspace" class="erp-workspace hidden">
+        <div id="erp-sidebar-backdrop" class="erp-sidebar-backdrop hidden"></div>
+        <aside id="erp-sidebar" class="erp-sidebar" aria-label="NHF Office ERP Sidebar"></aside>
+
+        <div class="erp-main">
+            <div class="erp-container">
+                <header id="erp-header" class="erp-header"></header>
+
+                <!-- Audit Integrity Banner -->
+                <div class="erp-banner erp-banner-success" id="ledger-integrity-banner">
+                    <div>
+                        <i class="fa-solid fa-scale-balanced"></i>
+                        <strong>Double-Entry Ledger Integrity:</strong>
+                        <span id="ledger-balance-check-text">Verifying Trial Balance equality (Total Debit = Total Credit)...</span>
+                    </div>
+                    <span id="ledger-perm-badge" class="ref-badge">Access: —</span>
+                </div>
+
+                <!-- KPI Summary Grid -->
+                <div class="kpi-grid">
+                    <div class="kpi-card" style="border-top-color: var(--erp-emerald);">
+                        <div class="kpi-top">
+                            <span class="kpi-label">Cash-in-Hand (Closing)</span>
+                            <span class="kpi-icon" style="background:#ecfdf5; color:var(--erp-emerald);"><i class="fa-solid fa-wallet"></i></span>
+                        </div>
+                        <div class="kpi-value" id="kpi-cash-balance">₹0.00</div>
+                        <div class="kpi-meta" id="kpi-cash-opening">Opening: ₹0.00</div>
+                    </div>
+
+                    <div class="kpi-card" style="border-top-color: var(--erp-primary);">
+                        <div class="kpi-top">
+                            <span class="kpi-label">Bank Balance (Closing)</span>
+                            <span class="kpi-icon" style="background:#eff6ff; color:var(--erp-primary);"><i class="fa-solid fa-building-columns"></i></span>
+                        </div>
+                        <div class="kpi-value" id="kpi-bank-balance">₹0.00</div>
+                        <div class="kpi-meta" id="kpi-bank-opening">Opening: ₹0.00</div>
+                    </div>
+
+                    <div class="kpi-card" style="border-top-color: var(--erp-purple);">
+                        <div class="kpi-top">
+                            <span class="kpi-label">Net Surplus / Deficit (FY)</span>
+                            <span class="kpi-icon" style="background:#f5f3ff; color:var(--erp-purple);"><i class="fa-solid fa-chart-line"></i></span>
+                        </div>
+                        <div class="kpi-value" id="kpi-net-surplus">₹0.00</div>
+                        <div class="kpi-meta" id="kpi-income-expense-ratio">Income vs Expenditure</div>
+                    </div>
+
+                    <div class="kpi-card" style="border-top-color: var(--erp-warning);">
+                        <div class="kpi-top">
+                            <span class="kpi-label">Posted Ledger Lines</span>
+                            <span class="kpi-icon" style="background:#fff7ed; color:var(--erp-warning);"><i class="fa-solid fa-book"></i></span>
+                        </div>
+                        <div class="kpi-value" id="kpi-entry-count">0</div>
+                        <div class="kpi-meta" id="kpi-coa-count">0 active account heads</div>
+                    </div>
+                </div>
+
+                <!-- Module Tabs -->
+                <div class="erp-tabs" role="tablist">
+                    <button type="button" class="erp-tab-btn active" data-tab="tab-general-ledger">
+                        <i class="fa-solid fa-book-open"></i> General Ledger
+                    </button>
+                    <button type="button" class="erp-tab-btn" data-tab="tab-cash-bank">
+                        <i class="fa-solid fa-money-check-dollar"></i> Cash Book &amp; Bank Book
+                    </button>
+                    <button type="button" class="erp-tab-btn" data-tab="tab-statements">
+                        <i class="fa-solid fa-file-contract"></i> Trial Balance &amp; Statements
+                    </button>
+                    <button type="button" class="erp-tab-btn" data-tab="tab-coa">
+                        <i class="fa-solid fa-sitemap"></i> Chart of Accounts
+                    </button>
+                </div>
+
+                <!-- =========================================================
+                     TAB 1: GENERAL LEDGER (ACCOUNT-WISE & FULL JOURNAL)
+                     ========================================================= -->
+                <section id="tab-general-ledger" class="lg-tab-panel">
+                    <div class="erp-toolbar">
+                        <div class="toolbar-filters">
+                            <div class="form-group">
+                                <label for="gl-coa-select">Account Head</label>
+                                <select id="gl-coa-select" class="form-control">
+                                    <option value="all">All Accounts (Full Journal Register)</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="gl-from-date">From Date</label>
+                                <input type="date" id="gl-from-date" class="form-control">
+                            </div>
+                            <div class="form-group">
+                                <label for="gl-to-date">To Date</label>
+                                <input type="date" id="gl-to-date" class="form-control">
+                            </div>
+                            <div class="form-group">
+                                <label for="gl-search">Search Voucher / Narration / Event</label>
+                                <div class="search-wrap">
+                                    <i class="fa-solid fa-magnifying-glass"></i>
+                                    <input type="text" id="gl-search" class="form-control" placeholder="Voucher No, Event, Narration...">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="toolbar-actions">
+                            <button type="button" id="gl-print-btn" class="btn btn-outline btn-sm">
+                                <i class="fa-solid fa-print"></i> Print A4
+                            </button>
+                            <button type="button" id="gl-pdf-btn" class="btn btn-primary btn-sm">
+                                <i class="fa-solid fa-file-pdf"></i> PDF Ledger
+                            </button>
+                            <button type="button" id="gl-excel-btn" class="btn btn-emerald btn-sm">
+                                <i class="fa-solid fa-file-excel"></i> Excel
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Selected Account Summary Strip -->
+                    <div id="gl-account-summary" class="erp-banner erp-banner-info hidden">
+                        <div>
+                            <strong id="gl-selected-title">Account Summary</strong>
+                            <span id="gl-selected-meta" style="margin-left:8px;"></span>
+                        </div>
+                        <div style="display:flex; gap:14px; flex-wrap:wrap; font-weight:700;">
+                            <span id="gl-sum-dr" class="dr-col">Dr: ₹0.00</span>
+                            <span id="gl-sum-cr" class="cr-col">Cr: ₹0.00</span>
+                            <span id="gl-sum-close" class="ref-badge">Closing: ₹0.00</span>
+                        </div>
+                    </div>
+
+                    <div class="table-wrapper">
+                        <table class="erp-table">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Voucher No.</th>
+                                    <th>Account Head</th>
+                                    <th>Particulars / Narration</th>
+                                    <th class="num-col">Debit (₹)</th>
+                                    <th class="num-col">Credit (₹)</th>
+                                    <th class="num-col" id="gl-running-col-hdr">Running Bal (₹)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="gl-tbody">
+                                <tr><td colspan="7" class="text-center text-muted">Loading ledger entries...</td></tr>
+                            </tbody>
+                            <tfoot id="gl-tfoot"></tfoot>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- =========================================================
+                     TAB 2: CASH BOOK & BANK BOOK REGISTER
+                     ========================================================= -->
+                <section id="tab-cash-bank" class="lg-tab-panel hidden">
+                    <div class="erp-toolbar">
+                        <div class="toolbar-filters">
+                            <div class="form-group">
+                                <label for="cb-book-type">Select Register Book</label>
+                                <select id="cb-book-type" class="form-control">
+                                    <option value="cash">Office Cash Book (1001 — Petty Cash)</option>
+                                    <option value="bank">Organization Bank Book (All / Specific Bank)</option>
+                                </select>
+                            </div>
+                            <div class="form-group hidden" id="cb-bank-select-wrap">
+                                <label for="cb-bank-select">Filter Bank Account</label>
+                                <select id="cb-bank-select" class="form-control">
+                                    <option value="all">All Organization Bank Accounts</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="cb-from-date">From Date</label>
+                                <input type="date" id="cb-from-date" class="form-control">
+                            </div>
+                            <div class="form-group">
+                                <label for="cb-to-date">To Date</label>
+                                <input type="date" id="cb-to-date" class="form-control">
+                            </div>
+                        </div>
+                        <div class="toolbar-actions">
+                            <button type="button" id="cb-print-btn" class="btn btn-outline btn-sm">
+                                <i class="fa-solid fa-print"></i> Print A4 Book
+                            </button>
+                            <button type="button" id="cb-pdf-btn" class="btn btn-primary btn-sm">
+                                <i class="fa-solid fa-file-pdf"></i> PDF Book
+                            </button>
+                            <button type="button" id="cb-excel-btn" class="btn btn-emerald btn-sm">
+                                <i class="fa-solid fa-file-excel"></i> Excel
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="kpi-grid" style="margin-bottom:18px;">
+                        <div class="kpi-card" style="border-top-color: #64748b; padding:14px 18px;">
+                            <span class="kpi-label">Opening Balance</span>
+                            <div class="kpi-value" style="font-size:1.3rem;" id="cb-kpi-open">₹0.00</div>
+                        </div>
+                        <div class="kpi-card" style="border-top-color: var(--erp-emerald); padding:14px 18px;">
+                            <span class="kpi-label">Total Receipts (Inflow / Dr)</span>
+                            <div class="kpi-value cr-col" style="font-size:1.3rem;" id="cb-kpi-in">₹0.00</div>
+                        </div>
+                        <div class="kpi-card" style="border-top-color: var(--erp-danger); padding:14px 18px;">
+                            <span class="kpi-label">Total Payments (Outflow / Cr)</span>
+                            <div class="kpi-value dr-col" style="font-size:1.3rem;" id="cb-kpi-out">₹0.00</div>
+                        </div>
+                        <div class="kpi-card" style="border-top-color: var(--erp-primary); padding:14px 18px;">
+                            <span class="kpi-label">Closing Balance</span>
+                            <div class="kpi-value text-primary" style="font-size:1.3rem;" id="cb-kpi-close">₹0.00</div>
+                        </div>
+                    </div>
+
+                    <div class="table-wrapper">
+                        <table class="erp-table">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Voucher No.</th>
+                                    <th>Particulars / Event</th>
+                                    <th class="num-col">Receipt / Deposit (Dr ₹)</th>
+                                    <th class="num-col">Payment / Withdrawal (Cr ₹)</th>
+                                    <th class="num-col">Running Balance (₹)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="cb-tbody">
+                                <tr><td colspan="6" class="text-center text-muted">Loading book...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- =========================================================
+                     TAB 3: TRIAL BALANCE, INCOME & EXPENDITURE & CA AUDIT PACK
+                     ========================================================= -->
+                <section id="tab-statements" class="lg-tab-panel hidden">
+                    <div class="erp-panel">
+                        <div class="erp-panel-header">
+                            <div>
+                                <h2 class="erp-panel-title"><i class="fa-solid fa-file-invoice text-primary"></i> Audit-Ready Financial Statements (FY <span id="stmt-fy-label">—</span>)</h2>
+                                <p class="erp-panel-desc">Automatically compiled from double-entry posted vouchers. Export the complete multi-sheet CA Audit Pack for statutory audit &amp; Form 10B/10BB filing.</p>
+                            </div>
+                            <div class="toolbar-actions">
+                                <button type="button" id="stmt-print-btn" class="btn btn-outline btn-sm">
+                                    <i class="fa-solid fa-print"></i> Print A4 Statements
+                                </button>
+                                <button type="button" id="stmt-pdf-btn" class="btn btn-primary btn-sm">
+                                    <i class="fa-solid fa-file-pdf"></i> Download Audit PDF
+                                </button>
+                                <button type="button" id="stmt-ca-excel-btn" class="btn btn-emerald btn-sm">
+                                    <i class="fa-solid fa-file-excel"></i> CA Audit Excel Pack
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Trial Balance -->
+                        <h3 style="margin:0 0 12px 0; font-size:1rem; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+                            <span><i class="fa-solid fa-scale-balanced text-primary"></i> 1. Trial Balance</span>
+                            <span id="tb-status-pill" class="status-pill status-approved">Balanced</span>
+                        </h3>
+                        <div class="table-wrapper" style="box-shadow:none;">
+                            <table class="erp-table">
+                                <thead>
+                                    <tr>
+                                        <th>Code</th>
+                                        <th>Account Head</th>
+                                        <th>Category</th>
+                                        <th class="num-col">Total Debit (₹)</th>
+                                        <th class="num-col">Total Credit (₹)</th>
+                                        <th class="num-col">Net Balance (₹)</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tb-tbody"></tbody>
+                                <tfoot id="tb-tfoot"></tfoot>
+                            </table>
+                        </div>
+
+                        <!-- Income & Expenditure Statement -->
+                        <h3 style="margin:24px 0 12px 0; font-size:1rem; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+                            <span><i class="fa-solid fa-chart-column text-emerald"></i> 2. Income &amp; Expenditure Account</span>
+                            <span id="ie-program-ratio-pill" class="ref-badge">Program Ratio: —</span>
+                        </h3>
+                        <div class="erp-form-grid-2">
+                            <div class="table-wrapper" style="box-shadow:none; margin-bottom:0;">
+                                <table class="erp-table">
+                                    <thead>
+                                        <tr>
+                                            <th colspan="2" style="background:#fef2f2; color:#991b1b;">Expenditure (Dr)</th>
+                                        </tr>
+                                        <tr>
+                                            <th>Expense Head</th>
+                                            <th class="num-col">Amount (₹)</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="ie-expense-tbody"></tbody>
+                                </table>
+                            </div>
+
+                            <div class="table-wrapper" style="box-shadow:none; margin-bottom:0;">
+                                <table class="erp-table">
+                                    <thead>
+                                        <tr>
+                                            <th colspan="2" style="background:#ecfdf5; color:#065f46;">Income &amp; Receipts (Cr)</th>
+                                        </tr>
+                                        <tr>
+                                            <th>Income Head</th>
+                                            <th class="num-col">Amount (₹)</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="ie-income-tbody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Event / Project Cost Summary -->
+                        <h3 style="margin:24px 0 12px 0; font-size:1rem;">
+                            <i class="fa-solid fa-tags" style="color:var(--erp-purple);"></i> 3. Event / Project-Wise Income &amp; Expense Summary
+                        </h3>
+                        <div class="table-wrapper" style="box-shadow:none; margin-bottom:0;">
+                            <table class="erp-table">
+                                <thead>
+                                    <tr>
+                                        <th>Event / Project / Fund Tag</th>
+                                        <th class="num-col">Receipts / Donations (₹)</th>
+                                        <th class="num-col">Expenses (₹)</th>
+                                        <th class="num-col">Net Position (₹)</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="event-summary-tbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- =========================================================
+                     TAB 4: CHART OF ACCOUNTS (MANAGE ACCOUNT HEADS)
+                     ========================================================= -->
+                <section id="tab-coa" class="lg-tab-panel hidden">
+                    <form id="coa-form" class="erp-panel hidden">
+                        <div class="erp-panel-header">
+                            <div>
+                                <h2 class="erp-panel-title" id="coa-form-title">
+                                    <i class="fa-solid fa-plus-circle text-emerald"></i> Add / Edit Account Head
+                                </h2>
+                                <p class="erp-panel-desc">Standard NGO numbering: 1xxx Assets, 2xxx Liabilities, 3xxx Corpus/Funds, 4xxx Income, 5xxx Program Expenses, 6xxx Admin Expenses.</p>
+                            </div>
+                            <button type="button" id="cancel-coa-edit-btn" class="btn btn-outline btn-sm hidden">
+                                <i class="fa-solid fa-xmark"></i> Cancel Edit
+                            </button>
+                        </div>
+
+                        <input type="hidden" id="coa-edit-id">
+
+                        <div class="erp-form-grid-3">
+                            <div class="form-group">
+                                <label for="coa-code">Account Code *</label>
+                                <input type="text" id="coa-code" class="form-control" placeholder="e.g. 5006" maxlength="10" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="coa-name">Account Name *</label>
+                                <input type="text" id="coa-name" class="form-control" placeholder="e.g. Medical Relief Camp Expenses" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="coa-type">Account Type *</label>
+                                <select id="coa-type" class="form-control" required>
+                                    <option value="program_expense">Program Expense (5xxx)</option>
+                                    <option value="admin_expense">Administrative Expense (6xxx)</option>
+                                    <option value="income">Income / Donations / Grants (4xxx)</option>
+                                    <option value="asset">Asset / Cash / Bank (1xxx)</option>
+                                    <option value="liability">Liability / Payable (2xxx)</option>
+                                    <option value="corpus">Corpus / Restricted Fund (3xxx)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="erp-form-grid-2">
+                            <div class="form-group">
+                                <label for="coa-group">Parent Group *</label>
+                                <input type="text" id="coa-group" class="form-control" placeholder="e.g. Health Initiatives, Donations & Grants" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="coa-opening">Default Opening Balance (₹)</label>
+                                <input type="number" id="coa-opening" class="form-control" step="0.01" value="0">
+                            </div>
+                        </div>
+
+                        <div style="display:flex; justify-content:flex-end; margin-top:12px;">
+                            <button type="submit" id="save-coa-btn" class="btn btn-emerald">
+                                <i class="fa-solid fa-floppy-disk"></i> Save Account Head
+                            </button>
+                        </div>
+                    </form>
+
+                    <div class="table-wrapper">
+                        <table class="erp-table">
+                            <thead>
+                                <tr>
+                                    <th>Code</th>
+                                    <th>Account Name</th>
+                                    <th>Type</th>
+                                    <th>Group</th>
+                                    <th class="num-col">FY Debit (₹)</th>
+                                    <th class="num-col">FY Credit (₹)</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="coa-tbody">
+                                <tr><td colspan="8" class="text-center text-muted">Loading Chart of Accounts...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+            </div>
+        </div>
+    </div>
+
+    <script src="office-shell.js"></script>
+    <script src="ledger.js"></script>
+</body>
+</html>
