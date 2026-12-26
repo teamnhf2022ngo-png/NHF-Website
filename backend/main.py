@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import secrets
 import sys
@@ -118,6 +119,40 @@ def _extract_storage_path(public_url: Optional[str], bucket: str) -> Optional[st
     if marker not in public_url:
         return None
     return unquote(public_url.split(marker, 1)[1].split("?", 1)[0].strip("/"))
+
+
+def _clean_env_val(env_key: str, imported_val: Optional[str], default: str = "") -> str:
+    raw = os.getenv(env_key) or imported_val or default
+    return str(raw).strip().strip('"').strip("'").strip()
+
+
+def _unique_models(candidates: List[str]) -> List[str]:
+    seen = set()
+    ordered: List[str] = []
+    for m in candidates:
+        cleaned = (m or "").strip()
+        if cleaned and cleaned not in seen:
+            seen.add(cleaned)
+            ordered.append(cleaned)
+    return ordered
+
+
+def _extract_gemini_text(data: Dict[str, Any]) -> str:
+    """Safely extracts final reply text while skipping internal thinking parts."""
+    parts = (
+        data.get("candidates", [{}])[0]
+        .get("content", {})
+        .get("parts", [])
+    )
+    visible = [
+        str(p.get("text", ""))
+        for p in parts
+        if isinstance(p, dict) and p.get("text") and not p.get("thought")
+    ]
+    if visible:
+        return "".join(visible).strip()
+    fallback = [str(p.get("text", "")) for p in parts if isinstance(p, dict) and p.get("text")]
+    return "".join(fallback).strip()
 
 
 async def _verify_user_password(user: Dict[str, Any], plain_password: str) -> bool:
@@ -439,18 +474,18 @@ async def public_submit_kyc(
 
 
 # ============================================================================
-# 3. EVA AI CHATBOT & NEURAL VOICE PROXY (GEMINI KEY HIDDEN ON SERVER)
+# 3. EVA AI CHATBOT, iOS AUDIO TRANSCRIPTION & GEMINI 3.8 NEURAL VOICE PROXY
 # ============================================================================
 class ChatMessageBody(BaseModel):
     message: str
 
 
-import os
-import httpx
-from fastapi import Request
-
 @app.post("/api/public/transcribe")
 async def transcribe_audio(request: Request):
+    """Transcribes iPhone/iOS Bengali (or Hindi/English) voice clips via Gemini."""
+    ip = get_client_ip(request)
+    rate_limiter.check(f"transcribe:{ip}", max_attempts=30, window_seconds=600)
+
     body = await request.json()
     audio_b64 = (body.get("audio_base64") or "").strip()
     raw_mime = (body.get("mime_type") or "audio/mp4").split(";")[0].strip()
@@ -459,32 +494,44 @@ async def transcribe_audio(request: Request):
     if not audio_b64:
         return {"text": ""}
 
-    lang_label = {"bn": "Bengali (Bangla script)", "hi": "Hindi (Devanagari script)"}.get(lang, "English")
-    api_key = os.getenv("GEMINI_API_KEY", "").strip()
-    model = os.getenv("GEMINI_CHAT_MODEL", "gemini-3.8-flash").strip()
+    api_key = _clean_env_val("GEMINI_API_KEY", GEMINI_API_KEY)
+    if not api_key:
+        print("EVA TRANSCRIBE ERROR: GEMINI_API_KEY is missing.", flush=True)
+        return {"text": ""}
 
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
+    lang_label = {"bn": "Bengali (Bangla script)", "hi": "Hindi (Devanagari script)"}.get(lang, "English")
+    configured_model = _clean_env_val("GEMINI_CHAT_MODEL", GEMINI_CHAT_MODEL, "gemini-3.8-flash")
+    model_candidates = _unique_models([configured_model, "gemini-3.8-flash", "gemini-3.5-flash-lite"])
+
     payload = {
         "contents": [{
+            "role": "user",
             "parts": [
                 {"text": f"Transcribe this spoken {lang_label} audio accurately. Return ONLY the exact transcribed text with no quotes or extra words."},
-                {"inline_data": {"mime_type": raw_mime, "data": audio_b64}}
-            ]
+                {"inline_data": {"mime_type": raw_mime, "data": audio_b64}},
+            ],
         }]
     }
 
-    try:
-        async with httpx.AsyncClient(timeout=25.0) as client:
-            resp = await client.post(url, json=payload)
-            if resp.status_code != 200:
-                print("EVA TRANSCRIBE ERROR:", resp.status_code, resp.text[:300], flush=True)
-                return {"text": ""}
-            data = resp.json()
-            text = data["candidates"][0]["content"]["parts"][0]["text"].strip()
-            return {"text": text}
-    except Exception as exc:
-        print("EVA TRANSCRIBE EXCEPTION:", repr(exc), flush=True)
-        return {"text": ""}
+    async with httpx.AsyncClient(timeout=25.0) as client:
+        for model_name in model_candidates:
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={api_key}"
+            try:
+                resp = await client.post(url, json=payload)
+                if resp.status_code >= 400:
+                    print(
+                        f"EVA TRANSCRIBE ERROR ({model_name}): {resp.status_code} {resp.text[:300]}",
+                        flush=True,
+                    )
+                    continue
+                text = _extract_gemini_text(resp.json())
+                if text:
+                    return {"text": text}
+            except Exception as exc:
+                print(f"EVA TRANSCRIBE EXCEPTION ({model_name}): {exc!r}", flush=True)
+
+    return {"text": ""}
+
 
 @app.post("/api/public/chat")
 async def eva_chat(body: ChatMessageBody, request: Request):
@@ -522,7 +569,9 @@ async def eva_chat(body: ChatMessageBody, request: Request):
             "speech_text": "No member found for that ID.",
         }
 
-    if not GEMINI_API_KEY:
+    api_key = _clean_env_val("GEMINI_API_KEY", GEMINI_API_KEY)
+    if not api_key:
+        print("EVA CHAT ERROR: GEMINI_API_KEY is missing.", flush=True)
         return {
             "type": "ai",
             "reply": "Eva AI is temporarily offline while server keys are being configured. Please use the menu options or contact us directly!",
@@ -545,28 +594,32 @@ async def eva_chat(body: ChatMessageBody, request: Request):
         "- English -> reply in English."
     )
 
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_CHAT_MODEL}:generateContent?key={GEMINI_API_KEY}"
+    configured_model = _clean_env_val("GEMINI_CHAT_MODEL", GEMINI_CHAT_MODEL, "gemini-3.8-flash")
+    model_candidates = _unique_models([configured_model, "gemini-3.8-flash", "gemini-3.5-flash-lite"])
+
     req_body = {
         "system_instruction": {"parts": [{"text": system_prompt}]},
         "contents": [{"role": "user", "parts": [{"text": user_text}]}],
     }
 
-    try:
-        async with httpx.AsyncClient(timeout=30.0) as client:
-            resp = await client.post(url, json=req_body)
-        data = resp.json()
-        if resp.status_code >= 400:
-            return {"type": "ai", "reply": "I'm having trouble connecting right now. Please try again in a moment!"}
-        reply = (
-            data.get("candidates", [{}])[0]
-            .get("content", {})
-            .get("parts", [{}])[0]
-            .get("text")
-            or "I'm sorry, I couldn't generate a response right now."
-        )
-        return {"type": "ai", "reply": reply}
-    except Exception:
-        return {"type": "ai", "reply": "Sorry, I couldn't connect right now. Please try again."}
+    async with httpx.AsyncClient(timeout=30.0) as client:
+        for model_name in model_candidates:
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={api_key}"
+            try:
+                resp = await client.post(url, json=req_body)
+                if resp.status_code >= 400:
+                    print(
+                        f"EVA CHAT GEMINI ERROR ({model_name}): {resp.status_code} {resp.text[:400]}",
+                        flush=True,
+                    )
+                    continue
+                reply = _extract_gemini_text(resp.json())
+                if reply:
+                    return {"type": "ai", "reply": reply}
+            except Exception as exc:
+                print(f"EVA CHAT EXCEPTION ({model_name}): {exc!r}", flush=True)
+
+    return {"type": "ai", "reply": "I'm having trouble connecting right now. Please try again in a moment!"}
 
 
 class TtsRequestBody(BaseModel):
@@ -575,40 +628,54 @@ class TtsRequestBody(BaseModel):
 
 @app.post("/api/public/tts")
 async def eva_tts(body: TtsRequestBody, request: Request):
-    """Proxies Google Gemini Neural TTS (Female - Kore) securely from the Python server."""
+    """Proxies Google Gemini 3.8 Neural TTS securely from the Python server."""
     ip = get_client_ip(request)
     rate_limiter.check(f"tts:{ip}", max_attempts=30, window_seconds=600)
 
     clean = re.sub(r"[*_#`~•]", "", (body.text or "")).strip()[:800]
-    if not clean or not GEMINI_API_KEY:
+    api_key = _clean_env_val("GEMINI_API_KEY", GEMINI_API_KEY)
+    if not clean or not api_key:
         raise HTTPException(status_code=400, detail="TTS unavailable.")
 
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_TTS_MODEL}:generateContent?key={GEMINI_API_KEY}"
+    configured_tts = _clean_env_val("GEMINI_TTS_MODEL", GEMINI_TTS_MODEL, "gemini-3.8-flash-lite-tts")
+    tts_voice = _clean_env_val("GEMINI_TTS_VOICE", GEMINI_TTS_VOICE, "Sulafat")
+    tts_candidates = _unique_models([configured_tts, "gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts"])
+
     req_body = {
-        "contents": [{"role": "user", "parts": [{"text": f"Read warmly and clearly as a polite female assistant: {clean}"}]}],
+        "contents": [{"role": "user", "parts": [{"text": clean}]}],
         "generationConfig": {
             "responseModalities": ["AUDIO"],
             "speechConfig": {
-                "voiceConfig": {"prebuiltVoiceConfig": {"voiceName": GEMINI_TTS_VOICE}}
+                "voiceConfig": {"prebuiltVoiceConfig": {"voiceName": tts_voice}}
             },
         },
     }
 
     async with httpx.AsyncClient(timeout=35.0) as client:
-        resp = await client.post(url, json=req_body)
-    if resp.status_code >= 400:
-        raise HTTPException(status_code=502, detail="Voice synthesis failed.")
+        for model_name in tts_candidates:
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={api_key}"
+            try:
+                resp = await client.post(url, json=req_body)
+                if resp.status_code >= 400:
+                    print(
+                        f"EVA TTS GEMINI ERROR ({model_name}, voice={tts_voice}): {resp.status_code} {resp.text[:400]}",
+                        flush=True,
+                    )
+                    continue
 
-    data = resp.json()
-    parts = data.get("candidates", [{}])[0].get("content", {}).get("parts", [])
-    for p in parts:
-        inline = p.get("inlineData")
-        if inline and inline.get("data"):
-            return {
-                "audio_base64": inline["data"],
-                "mime_type": inline.get("mimeType") or "audio/L16;rate=24000",
-            }
-    raise HTTPException(status_code=502, detail="No audio returned by Gemini TTS.")
+                data = resp.json()
+                parts = data.get("candidates", [{}])[0].get("content", {}).get("parts", [])
+                for p in parts:
+                    inline = p.get("inlineData") or p.get("inline_data")
+                    if inline and inline.get("data"):
+                        return {
+                            "audio_base64": inline["data"],
+                            "mime_type": inline.get("mimeType") or inline.get("mime_type") or "audio/wav",
+                        }
+            except Exception as exc:
+                print(f"EVA TTS EXCEPTION ({model_name}): {exc!r}", flush=True)
+
+    raise HTTPException(status_code=502, detail="Voice synthesis failed.")
 
 
 # ============================================================================
