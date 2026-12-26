@@ -1070,7 +1070,10 @@ async def admin_create_user(
                 "admin-avatars", path, raw, content_type=photo.content_type or "image/jpeg", upsert=True
             )
 
-    new_uid = f"NHF-ADM-{secrets.token_hex(3).upper()}"
+    new_uid = secrets.randbelow(90000) + 10000
+    while await sb.select("users", {"select": "user_id", "user_id": f"eq.{new_uid}", "limit": "1"}):
+        new_uid = secrets.randbelow(90000) + 10000
+
     payload = {
         "user_id": new_uid,
         "name": name.strip(),
