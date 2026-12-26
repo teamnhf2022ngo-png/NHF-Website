@@ -3,7 +3,7 @@ NHF MNC-Grade CR80 Member ID Card PDF Generator & In-Place Storage Replacer
 Location: backend/idcard_generator.py
 
 Physical Size: ISO/IEC 7810 ID-1 (CR80 Portrait): 53.98 mm x 85.60 mm
-  - Page 1 (Front): Big New Logo.png on pure white header, circular portrait photo
+  - Page 1 (Front): Big NHF logo on pure white header, circular portrait photo
                     with Navy/Gold rings, Name, Teal Role Pill, clean MNC data rows.
   - Page 2 (Back):  Executive Navy header, Large scannable QR code linking
                     to https://nhf.org.in/verify?id=<MEMBER_ID>, Registration &
@@ -26,7 +26,7 @@ from reportlab.lib.units import mm
 from reportlab.lib.utils import ImageReader
 from reportlab.pdfgen import canvas
 
-from security import SITE_URL, sb
+from security import sb
 
 # CR80 Standard Physical Card Dimensions (Portrait)
 CARD_W = 53.98 * mm
@@ -52,7 +52,9 @@ ORG_DARPAN_ID = "WB/2022/0320105"
 ORG_OFFICE_ADDR = "Santipur, Nadia, West Bengal - 741404"
 ORG_DOMAIN = "www.nhf.org.in"
 
-_PUBLIC_SITE_URL = str(SITE_URL or "https://nhf.org.in").strip().rstrip("/")
+# Locked directly to the live canonical domain so QR verification always works
+_PUBLIC_SITE_URL = "https://nhf.org.in"
+
 _LOCAL_LOGO_PATHS = [
     Path(__file__).resolve().parent.parent / "images" / "New Logo.png",
     Path(__file__).resolve().parent.parent / "images" / "android-chrome-192x192.png",
@@ -223,7 +225,6 @@ def _wrap_lines(
                 break
     if cur:
         lines.append(cur)
-    # Trim overflow on final line with ellipsis
     if len(lines) > max_lines:
         lines = lines[:max_lines]
     last = lines[-1]
@@ -255,7 +256,8 @@ async def render_member_idcard_pdf(
     issued_str = _fmt_date_gb(member.get("date_of_joining") or member.get("created_at"))
     expiry_str = _fmt_date_gb(member.get("date_of_expiry"))
 
-    verify_url = f"{_PUBLIC_SITE_URL}/verify?id={quote(member_id)}"
+    # Exact verification URL matching verify.html & Lightbox QR
+    verify_url = f"https://nhf.org.in/verify?id={quote(member_id, safe='')}"
 
     # Load assets
     logo_tuple = await _load_logo_reader()
