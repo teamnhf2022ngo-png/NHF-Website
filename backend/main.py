@@ -310,30 +310,53 @@ class ContactRequest(BaseModel):
 
 @app.post("/api/public/contact")
 async def public_contact_submit(body: ContactRequest, request: Request):
-    """Proxies Contact Us form to Web3Forms without exposing the access key in JS."""
+    """Delivers Contact Us messages directly via NHF's HTTPS Email Engine."""
     ip = get_client_ip(request)
     rate_limiter.check(f"contact:{ip}", max_attempts=8, window_seconds=600)
 
-    if not WEB3FORMS_ACCESS_KEY:
-        raise HTTPException(status_code=500, detail="Contact gateway is not configured on the server.")
-
+    clean_name = (body.name or "").strip()
+    clean_email = (body.email or "").strip()
+    clean_message = (body.message or "").strip()
     mobile_digits = normalize_mobile(body.mobile)
+
+    if not clean_name or not clean_message:
+        raise HTTPException(status_code=400, detail="Please enter your name and message.")
+    if "@" not in clean_email:
+        raise HTTPException(status_code=400, detail="Please enter a valid email address.")
     if len(mobile_digits) < 10:
         raise HTTPException(status_code=400, detail="Please enter a valid 10-digit mobile number.")
 
-    payload = {
-        "access_key": WEB3FORMS_ACCESS_KEY,
-        "name": body.name.strip(),
-        "mobile": mobile_digits,
-        "email": body.email.strip(),
-        "message": body.message.strip(),
-        "subject": f"New NHF Website Contact Message from {body.name.strip()}",
-    }
-    async with httpx.AsyncClient(timeout=20.0) as client:
-        resp = await client.post("https://api.web3forms.com/submit", json=payload)
+    receiver_email = (
+        os.getenv("CONTACT_RECEIVER_EMAIL")
+        or os.getenv("SMTP_FROM_EMAIL")
+        or "teamnhf2022ngo@gmail.com"
+    ).strip()
 
-    if resp.status_code >= 400:
-        raise HTTPException(status_code=502, detail="Could not deliver your message right now. Please try again.")
+    message_body = (
+        f"You have received a new inquiry from the NHF Website Contact Form.\n\n"
+        f"Sender Name: {clean_name}\n"
+        f"Mobile Number: {mobile_digits}\n"
+        f"Email Address: {clean_email}\n\n"
+        f"Message:\n{clean_message}"
+    )
+
+    email_res = await send_erp_notification_email(
+        to_email=receiver_email,
+        to_name="NHF Administration Team",
+        subject=f"New NHF Website Contact Message from {clean_name}",
+        title="New Website Contact Inquiry",
+        message_body=message_body,
+        badge_text="Contact Form",
+        badge_color="#0089A7",
+    )
+
+    if not email_res.get("sent"):
+        print("CONTACT FORM EMAIL ERROR:", email_res.get("reason"), flush=True)
+        raise HTTPException(
+            status_code=502,
+            detail="Could not deliver your message right now. Please try again.",
+        )
+
     return {"ok": True, "message": "Your message has been delivered successfully."}
 
 
