@@ -500,22 +500,28 @@ async def transcribe_audio(request: Request):
         return {"text": ""}
 
     lang_label = {"bn": "Bengali (Bangla script)", "hi": "Hindi (Devanagari script)"}.get(lang, "English")
-    configured_model = _clean_env_val("GEMINI_CHAT_MODEL", GEMINI_CHAT_MODEL, "gemini-3.8-flash")
-    model_candidates = _unique_models([configured_model, "gemini-3.8-flash", "gemini-3.5-flash-lite"])
+    configured_model = _clean_env_val("GEMINI_CHAT_MODEL", GEMINI_CHAT_MODEL, "gemini-3.5-flash-lite")
+    model_candidates = _unique_models([configured_model, "gemini-3.5-flash-lite", "gemini-3.8-flash"])
 
-    payload = {
-        "contents": [{
-            "role": "user",
-            "parts": [
-                {"text": f"Transcribe this spoken {lang_label} audio accurately. Return ONLY the exact transcribed text with no quotes or extra words."},
-                {"inline_data": {"mime_type": raw_mime, "data": audio_b64}},
-            ],
-        }]
-    }
-
-    async with httpx.AsyncClient(timeout=25.0) as client:
+    async with httpx.AsyncClient(
+        timeout=httpx.Timeout(connect=5.0, read=10.0, write=5.0, pool=5.0)
+    ) as client:
         for model_name in model_candidates:
             url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={api_key}"
+            gen_cfg: Dict[str, Any] = {"maxOutputTokens": 512}
+            if model_name.startswith("gemini-3.8"):
+                gen_cfg["thinkingConfig"] = {"thinkingLevel": "LOW"}
+
+            payload = {
+                "contents": [{
+                    "role": "user",
+                    "parts": [
+                        {"text": f"Transcribe this spoken {lang_label} audio accurately. Return ONLY the exact transcribed text with no quotes or extra words."},
+                        {"inline_data": {"mime_type": raw_mime, "data": audio_b64}},
+                    ],
+                }],
+                "generationConfig": gen_cfg,
+            }
             try:
                 resp = await client.post(url, json=payload)
                 if resp.status_code >= 400:
@@ -594,17 +600,23 @@ async def eva_chat(body: ChatMessageBody, request: Request):
         "- English -> reply in English."
     )
 
-    configured_model = _clean_env_val("GEMINI_CHAT_MODEL", GEMINI_CHAT_MODEL, "gemini-3.8-flash")
-    model_candidates = _unique_models([configured_model, "gemini-3.8-flash", "gemini-3.5-flash-lite"])
+    configured_model = _clean_env_val("GEMINI_CHAT_MODEL", GEMINI_CHAT_MODEL, "gemini-3.5-flash-lite")
+    model_candidates = _unique_models([configured_model, "gemini-3.5-flash-lite", "gemini-3.8-flash"])
 
-    req_body = {
-        "system_instruction": {"parts": [{"text": system_prompt}]},
-        "contents": [{"role": "user", "parts": [{"text": user_text}]}],
-    }
-
-    async with httpx.AsyncClient(timeout=30.0) as client:
+    async with httpx.AsyncClient(
+        timeout=httpx.Timeout(connect=5.0, read=10.0, write=5.0, pool=5.0)
+    ) as client:
         for model_name in model_candidates:
             url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={api_key}"
+            gen_cfg: Dict[str, Any] = {"maxOutputTokens": 1024}
+            if model_name.startswith("gemini-3.8"):
+                gen_cfg["thinkingConfig"] = {"thinkingLevel": "LOW"}
+
+            req_body = {
+                "system_instruction": {"parts": [{"text": system_prompt}]},
+                "contents": [{"role": "user", "parts": [{"text": user_text}]}],
+                "generationConfig": gen_cfg,
+            }
             try:
                 resp = await client.post(url, json=req_body)
                 if resp.status_code >= 400:
@@ -651,7 +663,9 @@ async def eva_tts(body: TtsRequestBody, request: Request):
         },
     }
 
-    async with httpx.AsyncClient(timeout=35.0) as client:
+    async with httpx.AsyncClient(
+        timeout=httpx.Timeout(connect=5.0, read=12.0, write=5.0, pool=5.0)
+    ) as client:
         for model_name in tts_candidates:
             url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={api_key}"
             try:
