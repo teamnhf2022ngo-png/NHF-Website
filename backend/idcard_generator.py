@@ -5,9 +5,9 @@ Location: backend/idcard_generator.py
 Physical Size: ISO/IEC 7810 ID-1 (CR80 Portrait): 53.98 mm x 85.60 mm
   - Page 1 (Front): Big New Logo.png on pure white header, circular portrait photo
                     with Navy/Gold rings, Name, Teal Role Pill, clean MNC data rows.
-  - Page 2 (Back):  Executive Navy header, Large scannable QR code (23x23 mm) linking
+  - Page 2 (Back):  Executive Navy header, Large scannable QR code linking
                     to https://nhf.org.in/verify?id=<MEMBER_ID>, Registration &
-                    Contact details, and Authorized Signatory block.
+                    Contact details, Office Return Notice, and Authorized Signatory block.
 """
 
 from __future__ import annotations
@@ -52,8 +52,15 @@ ORG_DARPAN_ID = "WB/2022/0320105"
 ORG_OFFICE_ADDR = "Santipur, Nadia, West Bengal - 741404"
 ORG_DOMAIN = "www.nhf.org.in"
 
-_LOCAL_LOGO_PATH = Path(__file__).resolve().parent.parent / "images" / "New Logo.png"
-_REMOTE_LOGO_URL = f"{SITE_URL}/images/New%20Logo.png"
+_PUBLIC_SITE_URL = str(SITE_URL or "https://nhf.org.in").strip().rstrip("/")
+_LOCAL_LOGO_PATHS = [
+    Path(__file__).resolve().parent.parent / "images" / "New Logo.png",
+    Path(__file__).resolve().parent.parent / "images" / "android-chrome-192x192.png",
+]
+_REMOTE_LOGO_URLS = [
+    f"{_PUBLIC_SITE_URL}/images/New%20Logo.png",
+    f"{_PUBLIC_SITE_URL}/images/android-chrome-192x192.png",
+]
 
 
 # ============================================================================
@@ -83,12 +90,18 @@ def _trim_white_margin(img: Image.Image, tolerance: int = 245) -> Image.Image:
 
 
 async def _load_logo_reader() -> Optional[Tuple[ImageReader, float]]:
-    """Loads `images/New Logo.png` (local first, then live site URL) and trims whitespace."""
+    """Loads NHF logo (local first, then live site URL with fallback) and trims whitespace."""
     raw: Optional[bytes] = None
-    if _LOCAL_LOGO_PATH.exists():
-        raw = _LOCAL_LOGO_PATH.read_bytes()
-    else:
-        raw = await _fetch_bytes(_REMOTE_LOGO_URL)
+    for path in _LOCAL_LOGO_PATHS:
+        if path.exists():
+            raw = path.read_bytes()
+            break
+
+    if not raw:
+        for url in _REMOTE_LOGO_URLS:
+            raw = await _fetch_bytes(url)
+            if raw:
+                break
 
     if not raw:
         return None
@@ -242,9 +255,9 @@ async def render_member_idcard_pdf(
     issued_str = _fmt_date_gb(member.get("date_of_joining") or member.get("created_at"))
     expiry_str = _fmt_date_gb(member.get("date_of_expiry"))
 
-    verify_url = f"{SITE_URL}/verify?id={quote(member_id)}"
+    verify_url = f"{_PUBLIC_SITE_URL}/verify?id={quote(member_id)}"
 
-    # Load assets concurrently
+    # Load assets
     logo_tuple = await _load_logo_reader()
     photo_bytes = await _fetch_bytes(member.get("photo_url") or "")
     photo_reader = _make_circular_portrait(photo_bytes) if photo_bytes else None
@@ -265,7 +278,6 @@ async def render_member_idcard_pdf(
     # ========================================================================
     # PAGE 1: FRONT FACE (MNC EXECUTIVE LAYOUT)
     # ========================================================================
-    # Base crisp white surface + subtle porcelain lower body
     c.setFillColor(WHITE)
     c.rect(0, 0, CARD_W, CARD_H, stroke=0, fill=1)
 
@@ -280,7 +292,7 @@ async def render_member_idcard_pdf(
     c.setFillColor(GOLD)
     c.rect(CARD_W * 0.80, CARD_H - 2.6 * mm, CARD_W * 0.20, 2.6 * mm, stroke=0, fill=1)
 
-    # Big, Crisp New Logo.png on Pure White Header Zone (y: 66.5mm -> 82.5mm)
+    # Big, Crisp NHF Logo on Pure White Header Zone
     if logo_tuple:
         logo_reader, aspect = logo_tuple
         max_w = 34 * mm
@@ -309,7 +321,6 @@ async def render_member_idcard_pdf(
     photo_cx = CARD_W / 2
     photo_cy = CARD_H - 32.2 * mm
 
-    # Outer Navy + Gold decorative ring
     c.setFillColor(WHITE)
     c.setStrokeColor(NAVY)
     c.setLineWidth(1.2)
@@ -363,7 +374,6 @@ async def render_member_idcard_pdf(
     c.setLineWidth(0.45)
     c.roundRect(box_x, box_y, box_w, box_h, 2 * mm, stroke=1, fill=1)
 
-    # Rows inside box
     pad_l = box_x + 2.4 * mm
     pad_r = box_x + box_w - 2.4 * mm
     row_top = box_y + box_h - 4.0 * mm
@@ -413,7 +423,7 @@ async def render_member_idcard_pdf(
     y_dt = row_top - 4 * row_step
     c.setFillColor(SLATE)
     c.setFont("Helvetica", 5.2)
-    c.drawString(pad_l, y_dt, f"ISSUED: ")
+    c.drawString(pad_l, y_dt, "ISSUED: ")
     c.setFillColor(NAVY)
     c.setFont("Helvetica-Bold", 5.4)
     c.drawString(pad_l + 8.5 * mm, y_dt, issued_str)
@@ -438,94 +448,108 @@ async def render_member_idcard_pdf(
     c.showPage()
 
     # ========================================================================
-    # PAGE 2: BACK FACE (LARGE SCANNABLE QR + CONTACT + SIGNATORY)
+    # PAGE 2: BACK FACE (LARGE SCANNABLE QR + CONTACT + OFFICE NOTICE + SIGNATORY)
     # ========================================================================
     c.setFillColor(NAVY_DARK)
     c.rect(0, 0, CARD_W, CARD_H, stroke=0, fill=1)
 
     # Top Teal & Gold Accent Header Band
     c.setFillColor(NAVY)
-    c.rect(0, CARD_H - 11.2 * mm, CARD_W, 11.2 * mm, stroke=0, fill=1)
+    c.rect(0, CARD_H - 10.4 * mm, CARD_W, 10.4 * mm, stroke=0, fill=1)
     c.setFillColor(GOLD)
-    c.rect(0, CARD_H - 11.8 * mm, CARD_W, 0.65 * mm, stroke=0, fill=1)
+    c.rect(0, CARD_H - 11.0 * mm, CARD_W, 0.6 * mm, stroke=0, fill=1)
 
     c.setFillColor(WHITE)
     c.setFont("Helvetica-Bold", 7.4)
-    c.drawCentredString(CARD_W / 2, CARD_H - 5.2 * mm, "NEW HORIZONS FOUNDATION")
+    c.drawCentredString(CARD_W / 2, CARD_H - 4.8 * mm, "NEW HORIZONS FOUNDATION")
     c.setFillColor(colors.HexColor("#7DD3FC"))
-    c.setFont("Helvetica-Bold", 5.3)
-    c.drawCentredString(CARD_W / 2, CARD_H - 9.0 * mm, f"REG: {ORG_REG_NO}  |  NITI AAYOG: {ORG_DARPAN_ID}")
+    c.setFont("Helvetica-Bold", 5.2)
+    c.drawCentredString(CARD_W / 2, CARD_H - 8.4 * mm, f"REG: {ORG_REG_NO}  |  NITI AAYOG: {ORG_DARPAN_ID}")
 
-    # LARGE HIGH-CONTRAST QR VERIFICATION CARD (Centered, 23mm x 23mm QR)
-    qr_box_w = 27.5 * mm
-    qr_box_h = 28.5 * mm
+    # LARGE HIGH-CONTRAST QR VERIFICATION CARD (Centered)
+    qr_box_w = 26.5 * mm
+    qr_box_h = 26.8 * mm
     qr_box_x = (CARD_W - qr_box_w) / 2
-    qr_box_y = CARD_H - 42.2 * mm
+    qr_box_y = CARD_H - 39.2 * mm
 
     c.setFillColor(WHITE)
     c.setStrokeColor(TEAL)
     c.setLineWidth(0.9)
     c.roundRect(qr_box_x, qr_box_y, qr_box_w, qr_box_h, 2.2 * mm, stroke=1, fill=1)
 
-    qr_size = 23.0 * mm
+    qr_size = 21.6 * mm
     c.drawImage(
         qr_reader,
         (CARD_W - qr_size) / 2,
-        qr_box_y + 4.3 * mm,
+        qr_box_y + 4.1 * mm,
         width=qr_size,
         height=qr_size,
     )
     c.setFillColor(NAVY)
-    c.setFont("Helvetica-Bold", 5.3)
-    c.drawCentredString(CARD_W / 2, qr_box_y + 1.45 * mm, "SCAN TO VERIFY MEMBER")
+    c.setFont("Helvetica-Bold", 5.2)
+    c.drawCentredString(CARD_W / 2, qr_box_y + 1.4 * mm, "SCAN TO VERIFY MEMBER")
 
     # Compact Contact & Address Section (Light text on Deep Navy)
     info_l = 4.0 * mm
     info_r = CARD_W - 4.0 * mm
-    cur_y = qr_box_y - 4.2 * mm
+    cur_y = qr_box_y - 3.6 * mm
 
     def draw_dark_kv(y_pos: float, lbl: str, val: str):
         c.setFillColor(SLATE_LIGHT)
-        c.setFont("Helvetica", 5.3)
+        c.setFont("Helvetica", 5.2)
         c.drawString(info_l, y_pos, lbl)
         c.setFillColor(WHITE)
-        f_sz = _fit_font_size(c, val, "Helvetica-Bold", 5.6, 4.5, CARD_W - 20 * mm)
+        f_sz = _fit_font_size(c, val, "Helvetica-Bold", 5.5, 4.4, CARD_W - 20 * mm)
         c.setFont("Helvetica-Bold", f_sz)
         c.drawRightString(info_r, y_pos, val)
         c.setStrokeColor(colors.HexColor("#1E3A5F"))
         c.setLineWidth(0.35)
-        c.line(info_l, y_pos - 1.3 * mm, info_r, y_pos - 1.3 * mm)
+        c.line(info_l, y_pos - 1.25 * mm, info_r, y_pos - 1.25 * mm)
 
     draw_dark_kv(cur_y, "PHONE", phone)
-    cur_y -= 4.2 * mm
+    cur_y -= 3.9 * mm
     draw_dark_kv(cur_y, "EMAIL", email)
-    cur_y -= 4.2 * mm
+    cur_y -= 3.9 * mm
 
     # Address (up to 2 lines cleanly wrapped)
     c.setFillColor(SLATE_LIGHT)
-    c.setFont("Helvetica", 5.3)
+    c.setFont("Helvetica", 5.2)
     c.drawString(info_l, cur_y, "ADDRESS")
-    addr_lines = _wrap_lines(c, address, "Helvetica-Bold", 5.2, CARD_W - 21 * mm, max_lines=2)
+    addr_lines = _wrap_lines(c, address, "Helvetica-Bold", 5.1, CARD_W - 21 * mm, max_lines=2)
     c.setFillColor(WHITE)
-    c.setFont("Helvetica-Bold", 5.2)
-    for i, line in enumerate(addr_lines):
-        c.drawRightString(info_r, cur_y - (i * 2.5 * mm), line)
-
-    cur_y -= (len(addr_lines) * 2.5 * mm) + 2.4 * mm
-
-    # Official Property & Registered Office Notice
-    c.setFillColor(colors.HexColor("#CBD5E1"))
-    c.setFont("Helvetica", 4.7)
-    c.drawCentredString(CARD_W / 2, cur_y, "Property of New Horizons Foundation. If found, return to:")
-    c.setFillColor(GOLD)
     c.setFont("Helvetica-Bold", 5.1)
-    c.drawCentredString(CARD_W / 2, cur_y - 2.6 * mm, f"Office: {ORG_OFFICE_ADDR}")
+    for i, line in enumerate(addr_lines):
+        c.drawRightString(info_r, cur_y - (i * 2.3 * mm), line)
 
-    # Authorized Signatory White Card (Bottom)
+    last_addr_y = cur_y - ((len(addr_lines) - 1) * 2.3 * mm)
+
+    # Authorized Signatory White Card Geometry (Bottom)
     sig_x = 4.0 * mm
-    sig_y = 6.2 * mm
+    sig_y = 5.6 * mm
     sig_w = CARD_W - 8.0 * mm
-    sig_h = 16.0 * mm
+    sig_h = 15.2 * mm
+    sig_top = sig_y + sig_h  # 20.8 mm
+
+    # Official Property & Registered Office Notice (Guaranteed clear above signatory card)
+    gap_mid = (sig_top + (last_addr_y - 1.2 * mm)) / 2
+    notice_line1_y = max(sig_top + 5.2 * mm, gap_mid + 0.9 * mm)
+    notice_line2_y = notice_line1_y - 2.7 * mm
+
+    notice_line1 = "Property of New Horizons Foundation. If found, return to:"
+    notice_line2 = f"Office: {ORG_OFFICE_ADDR}"
+
+    n1_size = _fit_font_size(c, notice_line1, "Helvetica", 4.7, 4.0, CARD_W - 6.0 * mm)
+    n2_size = _fit_font_size(c, notice_line2, "Helvetica-Bold", 5.1, 4.2, CARD_W - 6.0 * mm)
+
+    c.setFillColor(colors.HexColor("#CBD5E1"))
+    c.setFont("Helvetica", n1_size)
+    c.drawCentredString(CARD_W / 2, notice_line1_y, notice_line1)
+
+    c.setFillColor(GOLD)
+    c.setFont("Helvetica-Bold", n2_size)
+    c.drawCentredString(CARD_W / 2, notice_line2_y, notice_line2)
+
+    # Draw Authorized Signatory White Card
     c.setFillColor(WHITE)
     c.setStrokeColor(GOLD)
     c.setLineWidth(0.6)
@@ -534,7 +558,7 @@ async def render_member_idcard_pdf(
     if sig_tuple:
         s_reader, s_aspect = sig_tuple
         max_sw = sig_w - 8 * mm
-        max_sh = 8.4 * mm
+        max_sh = 8.0 * mm
         sh = max_sh
         sw = sh * s_aspect
         if sw > max_sw:
@@ -543,7 +567,7 @@ async def render_member_idcard_pdf(
         c.drawImage(
             s_reader,
             (CARD_W - sw) / 2,
-            sig_y + 6.4 * mm,
+            sig_y + 6.0 * mm,
             width=sw,
             height=sh,
             mask="auto",
@@ -551,17 +575,17 @@ async def render_member_idcard_pdf(
     else:
         c.setStrokeColor(SLATE_LIGHT)
         c.setLineWidth(0.45)
-        c.line(sig_x + 8 * mm, sig_y + 7.2 * mm, sig_x + sig_w - 8 * mm, sig_y + 7.2 * mm)
+        c.line(sig_x + 8 * mm, sig_y + 6.8 * mm, sig_x + sig_w - 8 * mm, sig_y + 6.8 * mm)
 
     auth_name = _clean_text(authority.get("full_name") if authority else "", "Authorized Signatory")
     auth_desig = _clean_text(authority.get("designation") if authority else "", "New Horizons Foundation").upper()
 
     c.setFillColor(NAVY)
-    c.setFont("Helvetica-Bold", 6.2)
-    c.drawCentredString(CARD_W / 2, sig_y + 3.6 * mm, auth_name)
+    c.setFont("Helvetica-Bold", 6.0)
+    c.drawCentredString(CARD_W / 2, sig_y + 3.4 * mm, auth_name)
     c.setFillColor(TEAL)
     c.setFont("Helvetica-Bold", 4.8)
-    c.drawCentredString(CARD_W / 2, sig_y + 1.3 * mm, auth_desig)
+    c.drawCentredString(CARD_W / 2, sig_y + 1.2 * mm, auth_desig)
 
     # Bottom URL Bar
     c.setFillColor(TEAL)
