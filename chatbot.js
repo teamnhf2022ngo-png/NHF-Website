@@ -1,86 +1,9 @@
-let iosRecorder = null;
-let iosAudioChunks = [];
-let iosMicStream = null;
-
-function isIosDevice() {
-    return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
-        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-}
-
-function getBestAudioMimeType() {
-    const types = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'];
-    for (const t of types) {
-        if (window.MediaRecorder && MediaRecorder.isTypeSupported(t)) return t;
-    }
-    return '';
-}
-
-async function toggleIosAudioRecording(micBtn, inputField, langCode, onTranscriptReady) {
-    if (iosRecorder && iosRecorder.state === 'recording') {
-        iosRecorder.stop();
-        micBtn.classList.remove('recording');
-        return;
-    }
-
-    try {
-        iosMicStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        const mimeType = getBestAudioMimeType();
-        iosRecorder = mimeType ? new MediaRecorder(iosMicStream, { mimeType }) : new MediaRecorder(iosMicStream);
-        iosAudioChunks = [];
-
-        iosRecorder.ondataavailable = (e) => {
-            if (e.data && e.data.size > 0) iosAudioChunks.push(e.data);
-        };
-
-        iosRecorder.onstop = async () => {
-            if (iosMicStream) {
-                iosMicStream.getTracks().forEach((track) => track.stop());
-                iosMicStream = null;
-            }
-            const actualMime = (iosRecorder.mimeType || mimeType || 'audio/mp4').split(';')[0];
-            const blob = new Blob(iosAudioChunks, { type: actualMime });
-            const reader = new FileReader();
-
-            reader.onloadend = async () => {
-                const base64Audio = String(reader.result || '').split(',')[1] || '';
-                if (!base64Audio) return;
-                inputField.placeholder = 'Transcribing Bengali...';
-                try {
-                    const res = await fetch('/api/public/transcribe', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            audio_base64: base64Audio,
-                            mime_type: actualMime,
-                            lang: langCode
-                        })
-                    });
-                    const data = await res.json();
-                    if (data.text) {
-                        inputField.value = data.text;
-                        if (typeof onTranscriptReady === 'function') onTranscriptReady(data.text);
-                    }
-                } catch (err) {
-                    console.error('Transcription failed:', err);
-                } finally {
-                    inputField.placeholder = 'Ask Eva...';
-                }
-            };
-            reader.readAsDataURL(blob);
-        };
-
-        iosRecorder.start();
-        micBtn.classList.add('recording');
-    } catch (err) {
-        alert('Please allow microphone access in Safari Settings to speak in Bengali.');
-    }
-}
-
 /* ==========================================================================
-   NEW HORIZONS FOUNDATION (NHF) — V2.0 EVA AI VIRTUAL ASSISTANT
+   NEW HORIZONS FOUNDATION (NHF) — V3.2 EVA AI VIRTUAL ASSISTANT
    Location: chatbot.js
    Chat & Member Lookup: Python FastAPI Proxy (/api/public/chat)
-   Neural Female Voice:  Python FastAPI Proxy (/api/public/tts) -> Gemini Kore
+   Neural Female Voice:  Python FastAPI Proxy (/api/public/tts) -> Gemini 3.8 TTS
+   iOS Bengali Voice:    Python FastAPI Proxy (/api/public/transcribe)
    Universal Multilingual Support: English, Bengali (বাংলা), Hindi (हिन्दी)
    Zero API Keys Exposed in Browser.
    ========================================================================== */
@@ -138,21 +61,42 @@ async function toggleIosAudioRecording(micBtn, inputField, langCode, onTranscrip
     ];
 
     const VOICE_INPUT_LANGUAGES = [
-        { code: 'en-IN', label: 'EN', title: 'Voice Input: English' },
-        { code: 'bn-IN', label: 'বাং', title: 'Voice Input: Bengali (বাংলা)' },
-        { code: 'hi-IN', label: 'हिं', title: 'Voice Input: Hindi (हिन्दी)' }
+        { code: 'en-IN', short: 'en', label: 'EN', title: 'Voice Input: English' },
+        { code: 'bn-IN', short: 'bn', label: 'বাং', title: 'Voice Input: Bengali (বাংলা)' },
+        { code: 'hi-IN', short: 'hi', label: 'हिं', title: 'Voice Input: Hindi (हिन्दी)' }
     ];
     let currentLangIndex = 0;
 
-    // Audio & Voice Playback State
-    let voiceOutputEnabled = false;
+    // Audio & Voice Playback State (Enabled by default; click speaker icon to mute)
+    let voiceOutputEnabled = true;
     let recognition = null;
     let audioCtx = null;
     let activeBufferSource = null;
-    let activeHtmlAudio = null;
+    let sharedHtmlAudio = null;
     let activeObjectUrl = null;
     let activeTtsAbortController = null;
     let ttsRequestCounter = 0;
+
+    // iOS / Fallback Audio Recorder State
+    let iosRecorder = null;
+    let iosAudioChunks = [];
+    let iosMicStream = null;
+    let iosAutoStopTimer = null;
+
+    const DEFAULT_PLACEHOLDER = 'Ask Eva in English, বাংলা, or हिन्दी...';
+
+    function isIosDevice() {
+        return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+            (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    }
+
+    function getBestAudioMimeType() {
+        const types = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'];
+        for (const t of types) {
+            if (window.MediaRecorder && MediaRecorder.isTypeSupported(t)) return t;
+        }
+        return '';
+    }
 
     // 2. DOM INITIALIZATION
     document.addEventListener('DOMContentLoaded', () => {
@@ -160,6 +104,7 @@ async function toggleIosAudioRecording(micBtn, inputField, langCode, onTranscrip
         bindChatbotEvents();
         setupViewportAdaptation();
         setupSpeechRecognition();
+        updateVoiceToggleIcon('idle');
     });
 
     function injectChatbotMarkup() {
@@ -190,8 +135,8 @@ async function toggleIosAudioRecording(micBtn, inputField, langCode, onTranscrip
                         </div>
                     </div>
                     <div class="chat-header-actions">
-                        <button type="button" class="chat-header-btn" id="chat-voice-toggle" title="Toggle Eva Voice (English, Bengali, Hindi)" aria-label="Toggle voice output">
-                            <i class="fa-solid fa-volume-xmark"></i>
+                        <button type="button" class="chat-header-btn active" id="chat-voice-toggle" title="Toggle Eva Voice (English, Bengali, Hindi)" aria-label="Toggle voice output">
+                            <i class="fa-solid fa-volume-high"></i>
                         </button>
                         <button type="button" class="chat-header-btn" id="chat-clear-btn" title="Clear Conversation" aria-label="Clear conversation">
                             <i class="fa-solid fa-rotate-right"></i>
@@ -214,7 +159,7 @@ async function toggleIosAudioRecording(micBtn, inputField, langCode, onTranscrip
                 </div>
 
                 <form class="chat-input-area" id="chat-input-form">
-                    <input type="text" class="chat-input-field" id="chat-user-input" placeholder="Ask Eva in English, বাংলা, or हिन्दी..." autocomplete="off" enterkeyhint="send" />
+                    <input type="text" class="chat-input-field" id="chat-user-input" placeholder="${DEFAULT_PLACEHOLDER}" autocomplete="off" enterkeyhint="send" />
                     <button type="button" class="chat-lang-btn" id="chat-lang-btn" title="Voice Input: English" aria-label="Switch voice input language">EN</button>
                     <button type="button" class="chat-action-btn chat-voice-btn" id="chat-mic-btn" title="Voice Input" aria-label="Start voice input">
                         <i class="fa-solid fa-microphone"></i>
@@ -279,14 +224,23 @@ async function toggleIosAudioRecording(micBtn, inputField, langCode, onTranscrip
     function unlockAudioEngine() {
         try {
             const AudioCtx = window.AudioContext || window.webkitAudioContext;
-            if (!AudioCtx) return;
-            if (!audioCtx) audioCtx = new AudioCtx();
-            if (audioCtx.state === 'suspended') audioCtx.resume();
-            const silentBuf = audioCtx.createBuffer(1, 1, 22050);
-            const src = audioCtx.createBufferSource();
-            src.buffer = silentBuf;
-            src.connect(audioCtx.destination);
-            src.start(0);
+            if (AudioCtx) {
+                if (!audioCtx) audioCtx = new AudioCtx();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const silentBuf = audioCtx.createBuffer(1, 1, 22050);
+                const src = audioCtx.createBufferSource();
+                src.buffer = silentBuf;
+                src.connect(audioCtx.destination);
+                src.start(0);
+            }
+        } catch (err) {}
+
+        try {
+            if (!sharedHtmlAudio) {
+                sharedHtmlAudio = new Audio();
+                sharedHtmlAudio.preload = 'auto';
+                sharedHtmlAudio.setAttribute('playsinline', '');
+            }
         } catch (err) {}
     }
 
@@ -304,17 +258,19 @@ async function toggleIosAudioRecording(micBtn, inputField, langCode, onTranscrip
             } catch (e) {}
             activeBufferSource = null;
         }
-        if (activeHtmlAudio) {
+        if (sharedHtmlAudio) {
             try {
-                activeHtmlAudio.pause();
-                activeHtmlAudio.currentTime = 0;
-                activeHtmlAudio.src = '';
+                sharedHtmlAudio.pause();
+                sharedHtmlAudio.currentTime = 0;
+                sharedHtmlAudio.removeAttribute('src');
             } catch (e) {}
-            activeHtmlAudio = null;
         }
         if (activeObjectUrl) {
             try { URL.revokeObjectURL(activeObjectUrl); } catch (e) {}
             activeObjectUrl = null;
+        }
+        if ('speechSynthesis' in window) {
+            try { window.speechSynthesis.cancel(); } catch (e) {}
         }
         updateVoiceToggleIcon('idle');
     }
@@ -343,6 +299,7 @@ async function toggleIosAudioRecording(micBtn, inputField, langCode, onTranscrip
         function toggleChat() {
             const isCollapsed = chatWindow.classList.contains('collapsed');
             if (isCollapsed) {
+                unlockAudioEngine();
                 chatWindow.classList.remove('collapsed');
                 toggleBtn.innerHTML = '<i class="fa-solid fa-xmark"></i>';
                 if (welcomePill) welcomePill.style.display = 'none';
@@ -420,7 +377,6 @@ async function toggleIosAudioRecording(micBtn, inputField, langCode, onTranscrip
 
     // 3. MESSAGE HANDLING (LOCAL UI INTENTS + SECURE PYTHON CHAT & MEMBER LOOKUP)
     function getLocalUIAction(userInput) {
-        // Don't intercept if user typed a specific NHF Member ID
         if (/NHF[-\s]?\d{4}[-\s]?\d{1,6}/i.test(userInput)) return null;
         const clean = userInput.toLowerCase();
         for (const item of NHF_UI_INTENTS) {
@@ -436,7 +392,6 @@ async function toggleIosAudioRecording(micBtn, inputField, langCode, onTranscrip
         appendMessage(query, 'user');
         showTypingIndicator();
 
-        // Check quick UI navigation intents first
         const localMatch = getLocalUIAction(query);
         if (localMatch) {
             removeTypingIndicator();
@@ -445,17 +400,25 @@ async function toggleIosAudioRecording(micBtn, inputField, langCode, onTranscrip
             return;
         }
 
-        // Send to Python Backend (/api/public/chat) for Member ID Lookup or Gemini AI
         try {
             const resp = await fetch('/api/public/chat', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ message: query })
             });
-            const data = await resp.json().catch(() => ({}));
+
+            const rawText = await resp.text();
+            let data = {};
+            try {
+                data = rawText ? JSON.parse(rawText) : {};
+            } catch (parseErr) {
+                console.error('Eva /api/public/chat returned non-JSON:', resp.status, rawText.slice(0, 200));
+            }
+
             removeTypingIndicator();
 
             if (!resp.ok) {
+                console.error('Eva /api/public/chat HTTP error:', resp.status, data);
                 appendMessage(
                     data.detail || "I'm having a little trouble connecting right now. Please try again in a moment!",
                     'bot'
@@ -482,13 +445,13 @@ async function toggleIosAudioRecording(micBtn, inputField, langCode, onTranscrip
             appendMessage(replyText, 'bot', action);
             speakText(data.speech_text || replyText);
         } catch (err) {
-            console.error('Eva chat error:', err);
+            console.error('Eva chat network error:', err);
             removeTypingIndicator();
             appendMessage('Sorry, I could not connect. Please check your internet connection and try again.', 'bot');
         }
     }
 
-    // 4. GEMINI NEURAL VOICE PLAYBACK VIA PYTHON PROXY (/api/public/tts)
+    // 4. GEMINI 3.8 NEURAL VOICE PLAYBACK + AUTOMATIC BROWSER VOICE FALLBACK
     function sanitizeTextForSpeech(text) {
         return String(text || '')
             .replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}]/gu, '')
@@ -497,6 +460,12 @@ async function toggleIosAudioRecording(micBtn, inputField, langCode, onTranscrip
             .replace(/\n+/g, '. ')
             .replace(/\s+/g, ' ')
             .trim();
+    }
+
+    function detectSpeechLang(text) {
+        if (/[\u0980-\u09FF]/.test(text)) return 'bn-IN';
+        if (/[\u0900-\u097F]/.test(text)) return 'hi-IN';
+        return 'en-IN';
     }
 
     function base64ToUint8Array(base64Str) {
@@ -544,16 +513,42 @@ async function toggleIosAudioRecording(micBtn, inputField, langCode, onTranscrip
         return new Uint8Array(wavBuffer);
     }
 
-    async function playWavBytes(wavBytes, requestId) {
+    function fallbackBrowserSpeak(cleanText, requestId) {
+        if (!voiceOutputEnabled || requestId !== ttsRequestCounter || !('speechSynthesis' in window)) {
+            updateVoiceToggleIcon('idle');
+            return;
+        }
+        try {
+            window.speechSynthesis.cancel();
+            const utter = new SpeechSynthesisUtterance(cleanText);
+            const targetLang = detectSpeechLang(cleanText);
+            utter.lang = targetLang;
+            const voices = window.speechSynthesis.getVoices() || [];
+            const langPrefix = targetLang.slice(0, 2);
+            const preferred =
+                voices.find((v) => v.lang.toLowerCase().startsWith(langPrefix) && /female|google|samantha|veena|lekha|kalpana|priya|tanisha|heera/i.test(v.name)) ||
+                voices.find((v) => v.lang.toLowerCase().startsWith(langPrefix));
+            if (preferred) utter.voice = preferred;
+            utter.onstart = () => updateVoiceToggleIcon('speaking');
+            utter.onend = () => updateVoiceToggleIcon('idle');
+            utter.onerror = () => updateVoiceToggleIcon('idle');
+            window.speechSynthesis.speak(utter);
+        } catch (err) {
+            console.warn('Browser voice fallback failed:', err);
+            updateVoiceToggleIcon('idle');
+        }
+    }
+
+    async function playAudioBytes(audioBytes, blobMime, requestId) {
         try {
             const AudioCtx = window.AudioContext || window.webkitAudioContext;
             if (AudioCtx) {
                 if (!audioCtx) audioCtx = new AudioCtx();
                 if (audioCtx.state === 'suspended') await audioCtx.resume();
 
-                const arrayBuf = wavBytes.buffer.slice(wavBytes.byteOffset, wavBytes.byteOffset + wavBytes.byteLength);
+                const arrayBuf = audioBytes.buffer.slice(audioBytes.byteOffset, audioBytes.byteOffset + audioBytes.byteLength);
                 const decoded = await audioCtx.decodeAudioData(arrayBuf);
-                if (!voiceOutputEnabled || requestId !== ttsRequestCounter) return;
+                if (!voiceOutputEnabled || requestId !== ttsRequestCounter) return true;
 
                 const source = audioCtx.createBufferSource();
                 source.buffer = decoded;
@@ -568,21 +563,26 @@ async function toggleIosAudioRecording(micBtn, inputField, langCode, onTranscrip
                     }
                 };
                 source.start(0);
-                return;
+                return true;
             }
         } catch (webAudioErr) {
             console.warn('Web Audio fallback to HTML5 Audio:', webAudioErr);
         }
 
-        if (!voiceOutputEnabled || requestId !== ttsRequestCounter) return;
-        const blob = new Blob([wavBytes], { type: 'audio/wav' });
+        if (!voiceOutputEnabled || requestId !== ttsRequestCounter) return true;
+        const blob = new Blob([audioBytes], { type: blobMime || 'audio/wav' });
         activeObjectUrl = URL.createObjectURL(blob);
-        const audio = new Audio(activeObjectUrl);
-        activeHtmlAudio = audio;
-        audio.onplay = () => updateVoiceToggleIcon('speaking');
-        audio.onended = () => { if (activeHtmlAudio === audio) stopCurrentAudio(); };
-        audio.onerror = () => { if (activeHtmlAudio === audio) stopCurrentAudio(); };
-        await audio.play();
+        if (!sharedHtmlAudio) sharedHtmlAudio = new Audio();
+        sharedHtmlAudio.src = activeObjectUrl;
+        sharedHtmlAudio.onplay = () => updateVoiceToggleIcon('speaking');
+        sharedHtmlAudio.onended = () => {
+            if (requestId === ttsRequestCounter) updateVoiceToggleIcon('idle');
+        };
+        sharedHtmlAudio.onerror = () => {
+            if (requestId === ttsRequestCounter) updateVoiceToggleIcon('idle');
+        };
+        await sharedHtmlAudio.play();
+        return true;
     }
 
     async function speakText(text) {
@@ -602,23 +602,38 @@ async function toggleIosAudioRecording(micBtn, inputField, langCode, onTranscrip
                 body: JSON.stringify({ text: cleanText }),
                 signal: activeTtsAbortController.signal
             });
-            if (!resp.ok) throw new Error(`TTS HTTP ${resp.status}`);
-            const data = await resp.json();
-            if (!voiceOutputEnabled || requestId !== ttsRequestCounter || !data.audio_base64) return;
-
-            let audioBytes = base64ToUint8Array(data.audio_base64);
-            const mimeType = data.mime_type || 'audio/L16;rate=24000';
-            if (!hasRiffWavHeader(audioBytes) && /l16|pcm/i.test(mimeType)) {
-                const rateMatch = mimeType.match(/rate=(\d+)/i);
-                const rate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
-                audioBytes = wrapPcmAsWav(audioBytes, rate, 1, 16);
+            if (!resp.ok) {
+                const errText = await resp.text().catch(() => '');
+                console.error('Eva /api/public/tts HTTP error:', resp.status, errText.slice(0, 200));
+                fallbackBrowserSpeak(cleanText, requestId);
+                return;
             }
 
-            await playWavBytes(audioBytes, requestId);
+            const data = await resp.json();
+            if (!voiceOutputEnabled || requestId !== ttsRequestCounter) return;
+            if (!data.audio_base64) {
+                fallbackBrowserSpeak(cleanText, requestId);
+                return;
+            }
+
+            let audioBytes = base64ToUint8Array(data.audio_base64);
+            const rawMime = String(data.mime_type || 'audio/wav');
+            let blobMime = rawMime.split(';')[0].trim() || 'audio/wav';
+
+            if (!hasRiffWavHeader(audioBytes) && /l16|pcm/i.test(rawMime)) {
+                const rateMatch = rawMime.match(/rate=(\d+)/i);
+                const rate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
+                audioBytes = wrapPcmAsWav(audioBytes, rate, 1, 16);
+                blobMime = 'audio/wav';
+            } else if (hasRiffWavHeader(audioBytes)) {
+                blobMime = 'audio/wav';
+            }
+
+            await playAudioBytes(audioBytes, blobMime, requestId);
         } catch (err) {
             if (err && err.name === 'AbortError') return;
             console.error('Eva TTS playback error:', err);
-            updateVoiceToggleIcon('idle');
+            fallbackBrowserSpeak(cleanText, requestId);
         }
     }
 
@@ -688,34 +703,114 @@ async function toggleIosAudioRecording(micBtn, inputField, langCode, onTranscrip
         }
     }
 
-    // 6. MULTILINGUAL SPEECH RECOGNITION (EN / BN / HI)
+    // 6. MULTILINGUAL SPEECH RECOGNITION (EN / BN / HI + iPHONE BENGALI RECORDER)
+    async function toggleIosAudioRecording(micBtn, inputField, langShort) {
+        if (iosRecorder && iosRecorder.state === 'recording') {
+            clearTimeout(iosAutoStopTimer);
+            iosRecorder.stop();
+            micBtn.classList.remove('recording');
+            return;
+        }
+
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
+            alert('Voice recording is not supported in this browser. Please type your message instead.');
+            return;
+        }
+
+        try {
+            iosMicStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            const mimeType = getBestAudioMimeType();
+            iosRecorder = mimeType ? new MediaRecorder(iosMicStream, { mimeType }) : new MediaRecorder(iosMicStream);
+            iosAudioChunks = [];
+
+            iosRecorder.ondataavailable = (e) => {
+                if (e.data && e.data.size > 0) iosAudioChunks.push(e.data);
+            };
+
+            iosRecorder.onstop = async () => {
+                clearTimeout(iosAutoStopTimer);
+                if (iosMicStream) {
+                    iosMicStream.getTracks().forEach((track) => track.stop());
+                    iosMicStream = null;
+                }
+                const actualMime = (iosRecorder.mimeType || mimeType || 'audio/mp4').split(';')[0];
+                const blob = new Blob(iosAudioChunks, { type: actualMime });
+                const reader = new FileReader();
+
+                reader.onloadend = async () => {
+                    const base64Audio = String(reader.result || '').split(',')[1] || '';
+                    if (!base64Audio) return;
+                    if (inputField) inputField.placeholder = 'Transcribing voice...';
+                    try {
+                        const res = await fetch('/api/public/transcribe', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                audio_base64: base64Audio,
+                                mime_type: actualMime,
+                                lang: langShort
+                            })
+                        });
+                        const data = await res.json().catch(() => ({}));
+                        if (data.text) {
+                            handleUserMessage(data.text);
+                        } else {
+                            console.error('Eva /api/public/transcribe returned empty text:', res.status, data);
+                        }
+                    } catch (err) {
+                        console.error('Transcription failed:', err);
+                    } finally {
+                        if (inputField) inputField.placeholder = DEFAULT_PLACEHOLDER;
+                    }
+                };
+                reader.readAsDataURL(blob);
+            };
+
+            iosRecorder.start();
+            micBtn.classList.add('recording');
+            if (inputField) inputField.placeholder = 'Listening... tap mic again to send';
+
+            iosAutoStopTimer = setTimeout(() => {
+                if (iosRecorder && iosRecorder.state === 'recording') {
+                    iosRecorder.stop();
+                    micBtn.classList.remove('recording');
+                }
+            }, 12000);
+        } catch (err) {
+            alert('Please allow microphone access in Safari Settings to speak in Bengali.');
+        }
+    }
+
     function setupSpeechRecognition() {
         const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        const hasMediaRecorder = !!(navigator.mediaDevices && window.MediaRecorder);
         const micBtn = document.getElementById('chat-mic-btn');
         const langBtn = document.getElementById('chat-lang-btn');
 
-        if (!SpeechRecognition || !micBtn) {
+        if ((!SpeechRecognition && !hasMediaRecorder) || !micBtn) {
             if (micBtn) micBtn.style.display = 'none';
             if (langBtn) langBtn.style.display = 'none';
             return;
         }
 
-        recognition = new SpeechRecognition();
-        recognition.continuous = false;
-        recognition.lang = VOICE_INPUT_LANGUAGES[currentLangIndex].code;
-        recognition.interimResults = false;
+        if (SpeechRecognition) {
+            recognition = new SpeechRecognition();
+            recognition.continuous = false;
+            recognition.lang = VOICE_INPUT_LANGUAGES[currentLangIndex].code;
+            recognition.interimResults = false;
 
-        recognition.onstart = () => micBtn.classList.add('recording');
-        recognition.onerror = () => micBtn.classList.remove('recording');
-        recognition.onend = () => micBtn.classList.remove('recording');
+            recognition.onstart = () => micBtn.classList.add('recording');
+            recognition.onerror = () => micBtn.classList.remove('recording');
+            recognition.onend = () => micBtn.classList.remove('recording');
 
-        recognition.onresult = (event) => {
-            const transcript = event.results[0][0].transcript;
-            try { recognition.stop(); } catch (e) {}
-            handleUserMessage(transcript);
-        };
+            recognition.onresult = (event) => {
+                const transcript = event.results[0][0].transcript;
+                try { recognition.stop(); } catch (e) {}
+                handleUserMessage(transcript);
+            };
+        }
 
-       micBtn.addEventListener('click', () => {
+        micBtn.addEventListener('click', () => {
             if (!voiceOutputEnabled) {
                 voiceOutputEnabled = true;
                 updateVoiceToggleIcon('idle');
@@ -723,17 +818,16 @@ async function toggleIosAudioRecording(micBtn, inputField, langCode, onTranscrip
             unlockAudioEngine();
             stopCurrentAudio();
 
-            const selectedLang = (VOICE_INPUT_LANGUAGES[currentLangIndex].code || '').toLowerCase();
-            if (isIosDevice() && selectedLang.startsWith('bn')) {
-                const inputField = document.querySelector('.chat-input-field');
-                const sendBtn = document.querySelector('.chat-send-btn');
-                toggleIosAudioRecording(micBtn, inputField, 'bn', () => {
-                    if (sendBtn) sendBtn.click();
-                });
+            const selected = VOICE_INPUT_LANGUAGES[currentLangIndex];
+            const inputField = document.getElementById('chat-user-input');
+
+            // Use Gemini server transcription for iPhone Bengali OR browsers without SpeechRecognition
+            if ((isIosDevice() && selected.short === 'bn') || !recognition) {
+                toggleIosAudioRecording(micBtn, inputField, selected.short);
                 return;
             }
 
-            recognition.lang = VOICE_INPUT_LANGUAGES[currentLangIndex].code;
+            recognition.lang = selected.code;
             try {
                 recognition.start();
             } catch (err) {
