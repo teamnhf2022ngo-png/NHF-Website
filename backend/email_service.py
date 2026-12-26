@@ -46,7 +46,12 @@ SMTP_APP_PASSWORD = _env("SMTP_APP_PASSWORD")
 SMTP_FROM_NAME = _env("SMTP_FROM_NAME", "New Horizons Foundation")
 SMTP_FROM_EMAIL = _env("SMTP_FROM_EMAIL", SMTP_USERNAME or "teamnhf2022ngo@gmail.com")
 
-ORG_LOGO_URL = f"{SITE_URL}/images/New%20Logo.png"
+# Guarantee a clean public HTTPS URL for email images & links (never localhost or double slashes)
+_PUBLIC_SITE_URL = str(SITE_URL or "https://nhf.org.in").strip().rstrip("/")
+if not _PUBLIC_SITE_URL.startswith("http") or "localhost" in _PUBLIC_SITE_URL or "127.0.0.1" in _PUBLIC_SITE_URL:
+    _PUBLIC_SITE_URL = "https://nhf.org.in"
+
+ORG_LOGO_URL = _env("EMAIL_LOGO_URL", f"{_PUBLIC_SITE_URL}/images/android-chrome-192x192.png")
 
 
 def is_smtp_configured() -> bool:
@@ -122,10 +127,10 @@ def _build_branded_html(
     <tr>
       <td align="center">
         <table role="presentation" width="600" cellspacing="0" cellpadding="0" style="max-width:600px;width:100%;background:#ffffff;border-radius:14px;overflow:hidden;border:1px solid #e2e8f0;box-shadow:0 8px 24px rgba(11,44,89,0.08);">
-          <!-- Header with pure white canvas so New Logo.png is crystal clear -->
+          <!-- Header with pure white canvas so the NHF logo is crystal clear -->
           <tr>
             <td style="background:#ffffff;padding:24px 28px 18px 28px;text-align:center;border-bottom:4px solid #E59819;">
-              <img src="{ORG_LOGO_URL}" alt="New Horizons Foundation" width="110" style="display:block;margin:0 auto 10px auto;max-width:110px;height:auto;">
+              <img src="{ORG_LOGO_URL}" alt="New Horizons Foundation" width="96" height="96" style="display:block;margin:0 auto 10px auto;width:96px;height:96px;object-fit:contain;border:0;">
               <div style="font-size:19px;font-weight:800;color:#0B2C59;letter-spacing:0.4px;">NEW HORIZONS FOUNDATION</div>
               <div style="font-size:12px;color:#0089A7;font-weight:700;margin-top:2px;">Empowering Communities &bull; Santipur, Nadia, West Bengal</div>
             </td>
@@ -151,7 +156,7 @@ def _build_branded_html(
             <td style="background:#f8fafc;padding:18px 28px;border-top:1px solid #e2e8f0;text-align:center;font-size:12px;color:#64748b;line-height:1.6;">
               <strong style="color:#0B2C59;">New Horizons Foundation (NHF)</strong><br>
               Santipur, Nadia, West Bengal &ndash; 741404 &bull; Reg. No: IV-190200447/2022 &bull; NITI Aayog ID: WB/2022/0320105<br>
-              Website: <a href="{SITE_URL}" style="color:#0089A7;text-decoration:none;font-weight:600;">{SITE_URL}</a> &bull;
+              Website: <a href="{_PUBLIC_SITE_URL}" style="color:#0089A7;text-decoration:none;font-weight:600;">{_PUBLIC_SITE_URL}</a> &bull;
               Email: <a href="mailto:{SMTP_FROM_EMAIL}" style="color:#0089A7;text-decoration:none;">{SMTP_FROM_EMAIL}</a>
             </td>
           </tr>
@@ -356,7 +361,7 @@ async def send_password_reset_otp_email(
         f"We received a request to reset your NHF Admin Portal password.\n\n"
         f"Your One-Time Verification Code (OTP): {otp_code}\n"
         f"This code is valid for {valid_minutes} minutes and can only be used once.\n\n"
-        f"If you did not request a password reset, you can safely ignore this email — your account remains secure.\n\n"
+        f"If you did not request this, please ignore this email and inform the IT Head / Secretary / Chairman / CEO.\n\n"
         f"Regards,\nNew Horizons Foundation Security Team"
     )
     highlight_box = (
@@ -371,7 +376,7 @@ async def send_password_reset_otp_email(
         body_text=(
             "We received a request to reset the password for your NHF Admin Portal account.\n\n"
             "Enter the verification code below on the password recovery screen to set your new password. "
-            "If you did not request this, please ignore this email and inform the Chairman-Founder."
+            "If you did not request this, please ignore this email and inform the IT Head / Secretary / Chairman / CEO."
         ),
         badge_text="Security Verification",
         badge_color="#0B2C59",
@@ -412,7 +417,11 @@ async def send_membership_lifecycle_email(
     role = record.get("role") or category
     expiry_text = _fmt_date_gb(record.get("date_of_expiry"))
     id_card_url = extra.get("pdf_public_url") or record.get("id_card_pdf_url") or ""
-    verify_url = f"{SITE_URL}/verify?id={member_id}" if member_id and member_id != "Pending" else f"{SITE_URL}/verify"
+    verify_url = (
+        f"{_PUBLIC_SITE_URL}/verify?id={member_id}"
+        if member_id and member_id != "Pending"
+        else f"{_PUBLIC_SITE_URL}/verify"
+    )
 
     subject = ""
     title = ""
@@ -545,7 +554,7 @@ async def send_membership_lifecycle_email(
     if id_card_url and event_type in ("accepted", "renewed", "id_card_resend"):
         body_text += f"\n\nDirect Download Link: {id_card_url}"
 
-    plain_full = f"Dear {full_name},\n\n{body_text}\n\nWarm regards,\nNew Horizons Foundation\n{SITE_URL}"
+    plain_full = f"Dear {full_name},\n\n{body_text}\n\nWarm regards,\nNew Horizons Foundation\n{_PUBLIC_SITE_URL}"
     html_body = _build_branded_html(
         title=title,
         recipient_name=full_name,
@@ -577,7 +586,7 @@ async def send_erp_notification_email(
     badge_text: str = "",
     badge_color: str = "#0B2C59",
 ) -> Dict[str, Any]:
-    plain_full = f"Dear {to_name},\n\n{message_body}\n\nRegards,\nNew Horizons Foundation\n{SITE_URL}"
+    plain_full = f"Dear {to_name},\n\n{message_body}\n\nRegards,\nNew Horizons Foundation\n{_PUBLIC_SITE_URL}"
     html_body = _build_branded_html(
         title=title,
         recipient_name=to_name,
