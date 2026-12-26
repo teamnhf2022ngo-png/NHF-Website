@@ -1,14 +1,18 @@
 """
-NHF Python SMTP Email Engine
+NHF Python HTTPS + SMTP Email Engine
 Location: backend/email_service.py
 
-Handles branded HTML + Plain-Text emails with full-quality PDF attachments via
-authenticated SMTP (Gmail App Password) using non-blocking thread execution.
+Handles branded HTML + Plain-Text emails with full-quality PDF attachments.
+Transport priority (bypasses Render Free Tier outbound SMTP port blocks):
+  1. Gmail Apps Script HTTPS Relay (EMAIL_WEBHOOK_URL + EMAIL_WEBHOOK_SECRET)
+  2. Brevo Transactional HTTPS API (BREVO_API_KEY)
+  3. Direct SMTP fallback for local development (fast 8s timeout)
 """
 
 from __future__ import annotations
 
 import asyncio
+import base64
 import html
 import os
 import smtplib
@@ -16,24 +20,42 @@ from email.message import EmailMessage
 from email.utils import formataddr, formatdate, make_msgid
 from typing import Any, Dict, Optional, Tuple
 
+import httpx
 from security import SITE_URL
 
 # ============================================================================
-# SMTP CONFIGURATION (LOADED FROM PRIVATE .env / RENDER ENV VARS)
+# EMAIL CONFIGURATION (LOADED FROM PRIVATE .env / RENDER ENV VARS)
 # ============================================================================
-SMTP_HOST = os.getenv("SMTP_HOST", "smtp.gmail.com").strip()
-SMTP_PORT = int(os.getenv("SMTP_PORT", "465"))
-SMTP_USE_SSL = os.getenv("SMTP_USE_SSL", "true").strip().lower() == "true"
-SMTP_USERNAME = os.getenv("SMTP_USERNAME", "").strip()
-SMTP_APP_PASSWORD = os.getenv("SMTP_APP_PASSWORD", "").strip()
-SMTP_FROM_NAME = os.getenv("SMTP_FROM_NAME", "New Horizons Foundation").strip()
-SMTP_FROM_EMAIL = os.getenv("SMTP_FROM_EMAIL", SMTP_USERNAME or "teamnhf2022ngo@gmail.com").strip()
+def _env(key: str, default: str = "") -> str:
+    return str(os.getenv(key, default) or default).strip().strip('"').strip("'").strip()
+
+
+# Option A: Free Gmail Apps Script HTTPS Relay (sends from teamnhf2022ngo@gmail.com)
+EMAIL_WEBHOOK_URL = _env("EMAIL_WEBHOOK_URL")
+EMAIL_WEBHOOK_SECRET = _env("EMAIL_WEBHOOK_SECRET")
+
+# Option B: Brevo Free REST API (300 emails/day free over HTTPS)
+BREVO_API_KEY = _env("BREVO_API_KEY")
+
+# Local Fallback: Direct SMTP (works locally; blocked on Render Free Tier)
+SMTP_HOST = _env("SMTP_HOST", "smtp.gmail.com")
+SMTP_PORT = int(_env("SMTP_PORT", "465") or "465")
+SMTP_USE_SSL = _env("SMTP_USE_SSL", "true").lower() == "true"
+SMTP_USERNAME = _env("SMTP_USERNAME")
+SMTP_APP_PASSWORD = _env("SMTP_APP_PASSWORD")
+SMTP_FROM_NAME = _env("SMTP_FROM_NAME", "New Horizons Foundation")
+SMTP_FROM_EMAIL = _env("SMTP_FROM_EMAIL", SMTP_USERNAME or "teamnhf2022ngo@gmail.com")
 
 ORG_LOGO_URL = f"{SITE_URL}/images/New%20Logo.png"
 
 
 def is_smtp_configured() -> bool:
-    return bool(SMTP_HOST and SMTP_USERNAME and SMTP_APP_PASSWORD)
+    """Returns True if any email transport (HTTPS relay, Brevo API, or SMTP) is configured."""
+    return bool(
+        EMAIL_WEBHOOK_URL
+        or BREVO_API_KEY
+        or (SMTP_HOST and SMTP_USERNAME and SMTP_APP_PASSWORD)
+    )
 
 
 # ============================================================================
@@ -142,15 +164,125 @@ def _build_branded_html(
 
 
 # ============================================================================
-# CORE SMTP DISPATCHER (NON-BLOCKING)
+# TRANSPORT 1: GMAIL APPS SCRIPT HTTPS RELAY (PORT 443 — FREE ON RENDER)
+# ============================================================================
+async def _send_via_apps_script(
+    to_email: str,
+    subject: str,
+    plain_text: str,
+    html_body: str,
+    attachment: Optional[Tuple[bytes, str, str, str]] = None,
+) -> Dict[str, Any]:
+    webhook_url = _env("EMAIL_WEBHOOK_URL") or EMAIL_WEBHOOK_URL
+    webhook_secret = _env("EMAIL_WEBHOOK_SECRET") or EMAIL_WEBHOOK_SECRET
+
+    payload: Dict[str, Any] = {
+        "secret": webhook_secret,
+        "to": to_email.strip(),
+        "subject": subject,
+        "text": plain_text,
+        "html": html_body,
+        "from_name": SMTP_FROM_NAME,
+        "reply_to": SMTP_FROM_EMAIL,
+    }
+    if attachment:
+        file_bytes, maintype, subtype, filename = attachment
+        payload["attachment"] = {
+            "filename": filename,
+            "mime_type": f"{maintype}/{subtype}",
+            "content": base64.b64encode(file_bytes).decode("ascii"),
+        }
+
+    try:
+        async with httpx.AsyncClient(
+            timeout=httpx.Timeout(connect=5.0, read=15.0, write=10.0, pool=5.0),
+            follow_redirects=True,
+        ) as client:
+            resp = await client.post(webhook_url, json=payload)
+
+        if resp.status_code >= 400:
+            msg = f"Apps Script HTTP {resp.status_code}: {resp.text[:200]}"
+            print(f"[EMAIL WEBHOOK ERROR] {msg}", flush=True)
+            return {"sent": False, "reason": msg}
+
+        try:
+            data = resp.json()
+        except Exception:
+            msg = f"Apps Script returned non-JSON (check Web App access = Anyone): {resp.text[:160]}"
+            print(f"[EMAIL WEBHOOK ERROR] {msg}", flush=True)
+            return {"sent": False, "reason": msg}
+
+        if data.get("ok"):
+            return {"sent": True, "attached": bool(attachment), "via": "apps_script"}
+        reason = data.get("error") or "Apps Script relay rejected request."
+        print(f"[EMAIL WEBHOOK ERROR] {reason}", flush=True)
+        return {"sent": False, "reason": reason}
+    except Exception as exc:
+        print(f"[EMAIL WEBHOOK EXCEPTION] {exc!r}", flush=True)
+        return {"sent": False, "reason": str(exc)}
+
+
+# ============================================================================
+# TRANSPORT 2: BREVO HTTPS REST API (PORT 443 — 300 FREE EMAILS/DAY)
+# ============================================================================
+async def _send_via_brevo(
+    to_email: str,
+    subject: str,
+    plain_text: str,
+    html_body: str,
+    attachment: Optional[Tuple[bytes, str, str, str]] = None,
+) -> Dict[str, Any]:
+    api_key = _env("BREVO_API_KEY") or BREVO_API_KEY
+    payload: Dict[str, Any] = {
+        "sender": {"name": SMTP_FROM_NAME, "email": SMTP_FROM_EMAIL},
+        "to": [{"email": to_email.strip()}],
+        "replyTo": {"name": SMTP_FROM_NAME, "email": SMTP_FROM_EMAIL},
+        "subject": subject,
+        "htmlContent": html_body,
+        "textContent": plain_text,
+    }
+    if attachment:
+        file_bytes, _, _, filename = attachment
+        payload["attachment"] = [
+            {
+                "name": filename,
+                "content": base64.b64encode(file_bytes).decode("ascii"),
+            }
+        ]
+
+    try:
+        async with httpx.AsyncClient(
+            timeout=httpx.Timeout(connect=5.0, read=12.0, write=10.0, pool=5.0)
+        ) as client:
+            resp = await client.post(
+                "https://api.brevo.com/v3/smtp/email",
+                headers={
+                    "api-key": api_key,
+                    "content-type": "application/json",
+                    "accept": "application/json",
+                },
+                json=payload,
+            )
+        if resp.status_code in (200, 201, 202):
+            return {"sent": True, "attached": bool(attachment), "via": "brevo"}
+        msg = f"Brevo HTTP {resp.status_code}: {resp.text[:250]}"
+        print(f"[BREVO EMAIL ERROR] {msg}", flush=True)
+        return {"sent": False, "reason": msg}
+    except Exception as exc:
+        print(f"[BREVO EMAIL EXCEPTION] {exc!r}", flush=True)
+        return {"sent": False, "reason": str(exc)}
+
+
+# ============================================================================
+# TRANSPORT 3: LOCAL SMTP FALLBACK (FAST 8s TIMEOUT SO IT NEVER CAUSES 504)
 # ============================================================================
 def _send_smtp_sync(msg: EmailMessage) -> None:
     if SMTP_USE_SSL:
-        with smtplib.SMTP_SSL(SMTP_HOST, SMTP_PORT, timeout=30) as server:
+        with smtplib.SMTP_SSL(SMTP_HOST, SMTP_PORT, timeout=8) as server:
             server.login(SMTP_USERNAME, SMTP_APP_PASSWORD)
             server.send_message(msg)
     else:
-        with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=30) as server:
+        with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=8) as server:
             server.ehlo()
             server.starttls()
             server.ehlo()
@@ -166,15 +298,20 @@ async def send_email(
     attachment: Optional[Tuple[bytes, str, str, str]] = None,
 ) -> Dict[str, Any]:
     """
-    Send a multipart plain-text + HTML email via Python SMTP.
-    `attachment` optional tuple: (file_bytes, maintype, subtype, filename)
-      e.g. (pdf_bytes, "application", "pdf", "NHF_IDCard_NHF-2026-0001.pdf")
+    Send a multipart plain-text + HTML email with optional PDF attachment.
+    Uses HTTPS relays first (Render Free Tier safe) and falls back to SMTP locally.
     """
     if not to_email or "@" not in to_email:
         return {"sent": False, "reason": "Recipient email is missing or invalid."}
 
-    if not is_smtp_configured():
-        return {"sent": False, "reason": "SMTP credentials are not configured in backend/.env."}
+    if _env("EMAIL_WEBHOOK_URL") or EMAIL_WEBHOOK_URL:
+        return await _send_via_apps_script(to_email, subject, plain_text, html_body, attachment)
+
+    if _env("BREVO_API_KEY") or BREVO_API_KEY:
+        return await _send_via_brevo(to_email, subject, plain_text, html_body, attachment)
+
+    if not (SMTP_HOST and SMTP_USERNAME and SMTP_APP_PASSWORD):
+        return {"sent": False, "reason": "Email relay/SMTP credentials are not configured."}
 
     msg = EmailMessage()
     msg["Subject"] = subject
@@ -198,9 +335,9 @@ async def send_email(
 
     try:
         await asyncio.to_thread(_send_smtp_sync, msg)
-        return {"sent": True, "attached": bool(attachment)}
+        return {"sent": True, "attached": bool(attachment), "via": "smtp"}
     except Exception as exc:
-        print(f"[SMTP ERROR] Failed sending to {to_email}: {exc}")
+        print(f"[SMTP ERROR] Failed sending to {to_email}: {exc}", flush=True)
         return {"sent": False, "reason": str(exc)}
 
 
