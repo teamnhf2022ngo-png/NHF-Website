@@ -1,0 +1,2420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#040814">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="robots" content="noindex, nofollow">
+    <title>NHF Secure Admin Portal</title>
+
+    <!-- Browser Tab & App Favicons (Generated from New Logo.png) -->
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" sizes="16x16 32x32 48x48 64x64">
+    <link rel="shortcut icon" href="/favicon.ico">
+    <link rel="icon" type="image/png" sizes="48x48" href="/images/favicon-48x48.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="/images/android-chrome-192x192.png">
+    <link rel="icon" type="image/png" sizes="512x512" href="/images/android-chrome-512x512.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon.png">
+    <link rel="manifest" href="/site.webmanifest">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.ckeditor.com/4.22.1/full/ckeditor.js"></script>
+
+    <style>
+        @property --tiranga-angle {
+            syntax: '<angle>';
+            initial-value: 0deg;
+            inherits: false;
+        }
+
+        :root {
+            /* V3.1 Modern Tiranga Spectrum */
+            --saffron: #FF7A00;
+            --saffron-bright: #FFA94D;
+            --saffron-deep: #EA580C;
+            --saffron-glow: rgba(255, 122, 0, 0.42);
+            --chakra-blue: #38BDF8;
+            --chakra-indigo: #2563EB;
+            --chakra-glow: rgba(56, 189, 248, 0.34);
+            --india-green: #10B981;
+            --india-green-deep: #059669;
+            --india-green-glow: rgba(16, 185, 129, 0.42);
+
+            /* Dark Obsidian Glass Palette */
+            --bg-obsidian: #040814;
+            --bg-deep: #070E22;
+            --bg-glass: rgba(13, 23, 50, 0.68);
+            --bg-glass-strong: rgba(9, 17, 38, 0.92);
+            --bg-glass-hover: rgba(19, 33, 68, 0.84);
+
+            /* Legacy Semantic Aliases (100% Compatible with admin.js) */
+            --navy: #F8FAFC;
+            --navy-dark: #040814;
+            --navy-light: #1E3A8A;
+            --teal: #38BDF8;
+            --teal-dark: #38BDF8;
+            --teal-light: rgba(56, 189, 248, 0.16);
+            --gold: #FF7A00;
+            --gold-dark: #FFA94D;
+            --gold-light: rgba(255, 122, 0, 0.16);
+
+            --admin-bg: #040814;
+            --admin-card: rgba(13, 23, 50, 0.68);
+            --admin-primary: #FF7A00;
+            --admin-primary-hover: #10B981;
+            --admin-text: #F8FAFC;
+            --admin-text-light: #94A3B8;
+            --admin-danger: #F43F5E;
+            --admin-danger-hover: #E11D48;
+            --admin-success: #10B981;
+            --admin-warning: #FF7A00;
+            --admin-border: rgba(255, 255, 255, 0.12);
+            --admin-border-strong: rgba(255, 255, 255, 0.22);
+
+            --sidebar-width: 288px;
+            --radius: 18px;
+            --radius-sm: 12px;
+            --shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.58);
+            --shadow-lg: 0 28px 64px -14px rgba(0, 0, 0, 0.82);
+            --spring: cubic-bezier(0.22, 1, 0.36, 1);
+            --bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+            --sat: env(safe-area-inset-top, 0px);
+            --sar: env(safe-area-inset-right, 0px);
+            --sab: env(safe-area-inset-bottom, 0px);
+            --sal: env(safe-area-inset-left, 0px);
+        }
+
+        *, *::before, *::after { box-sizing: border-box; }
+
+        body, button, input, select, textarea {
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        html {
+            -webkit-text-size-adjust: 100%;
+            text-size-adjust: 100%;
+            overflow-x: clip;
+            max-width: 100%;
+            background-color: var(--bg-obsidian);
+        }
+
+        body {
+            background-color: var(--bg-obsidian);
+            color: var(--admin-text);
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            min-height: 100dvh;
+            overflow-x: clip;
+            max-width: 100%;
+            -webkit-font-smoothing: antialiased;
+            position: relative;
+        }
+
+        /* Fixed Mobile-Safe Tiranga Ambient Backdrop & Subtle Grid */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            z-index: -3;
+            pointer-events: none;
+            background-color: var(--bg-obsidian);
+            background-image:
+                radial-gradient(ellipse 75% 48% at 10% 0%, rgba(255, 122, 0, 0.16), transparent 55%),
+                radial-gradient(ellipse 70% 48% at 90% 15%, rgba(37, 99, 235, 0.16), transparent 55%),
+                radial-gradient(ellipse 75% 52% at 50% 100%, rgba(16, 185, 129, 0.16), transparent 60%);
+        }
+
+        body::after {
+            content: '';
+            position: fixed;
+            inset: 0;
+            z-index: -2;
+            pointer-events: none;
+            background-image:
+                linear-gradient(rgba(255, 255, 255, 0.022) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.022) 1px, transparent 1px);
+            background-size: 54px 54px;
+            mask-image: radial-gradient(circle at 50% 35%, black 22%, transparent 86%);
+            -webkit-mask-image: radial-gradient(circle at 50% 35%, black 22%, transparent 86%);
+        }
+
+        /* Dark Tiranga Scrollbars */
+        ::-webkit-scrollbar { width: 9px; height: 9px; }
+        ::-webkit-scrollbar-track { background: #040814; }
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(180deg, var(--saffron), #334155, var(--india-green));
+            border-radius: 99px;
+            border: 2px solid #040814;
+        }
+
+        img, canvas, svg { max-width: 100%; height: auto; }
+        .hidden { display: none !important; }
+        .text-primary { color: var(--saffron-bright); }
+        .text-navy { color: var(--chakra-blue); }
+
+        /* Top Tiranga Scroll Laser */
+        .tiranga-scroll-progress {
+            position: fixed;
+            top: 0; left: 0;
+            height: 3.5px; width: 0%;
+            z-index: 99999;
+            background: linear-gradient(90deg, var(--saffron) 0%, #FFFFFF 50%, var(--india-green) 100%);
+            box-shadow: 0 0 14px var(--saffron-glow), 0 0 14px var(--india-green-glow);
+            transition: width 0.08s linear;
+            pointer-events: none;
+        }
+
+        /* Ambient Drifting Aurora Orbs */
+        .ambient-aurora {
+            position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none;
+        }
+        .aurora-orb {
+            position: absolute; border-radius: 50%; filter: blur(95px); opacity: 0.30; will-change: transform;
+        }
+        .aurora-saffron {
+            width: clamp(260px, 34vw, 520px); height: clamp(260px, 34vw, 520px);
+            background: radial-gradient(circle, rgba(255, 122, 0, 0.72), transparent 70%);
+            top: -120px; left: -100px;
+            animation: orbFloatA 18s ease-in-out infinite alternate;
+        }
+        .aurora-chakra {
+            width: clamp(240px, 30vw, 440px); height: clamp(240px, 30vw, 440px);
+            background: radial-gradient(circle, rgba(56, 189, 248, 0.50), transparent 70%);
+            top: 38%; right: -110px;
+            animation: orbFloatB 22s ease-in-out infinite alternate;
+        }
+        .aurora-green {
+            width: clamp(280px, 36vw, 540px); height: clamp(280px, 36vw, 540px);
+            background: radial-gradient(circle, rgba(16, 185, 129, 0.65), transparent 70%);
+            bottom: -140px; left: 24%;
+            animation: orbFloatC 20s ease-in-out infinite alternate;
+        }
+
+        /* Flowing Modern Tiranga Gradient Text */
+        .tiranga-text {
+            background: linear-gradient(
+                100deg,
+                #FF7A00 0%,
+                #FFA94D 18%,
+                #FFFFFF 46%,
+                #E0F2FE 54%,
+                #34D399 78%,
+                #10B981 92%,
+                #FF7A00 100%
+            );
+            background-size: 240% auto;
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            color: transparent;
+            animation: tirangaFlow 6s linear infinite;
+        }
+
+        @keyframes orbFloatA {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(90px, 120px) scale(1.12); }
+        }
+        @keyframes orbFloatB {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(-100px, 70px) scale(1.1); }
+        }
+        @keyframes orbFloatC {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(-70px, -80px) scale(1.14); }
+        }
+        @keyframes tirangaFlow {
+            0% { background-position: 0% center; }
+            100% { background-position: 240% center; }
+        }
+        @keyframes spinTirangaBorder {
+            0% { --tiranga-angle: 0deg; }
+            100% { --tiranga-angle: 360deg; }
+        }
+        @keyframes shimmerSweep {
+            0% { transform: translateX(-140%) skewX(-22deg); }
+            100% { transform: translateX(260%) skewX(-22deg); }
+        }
+        @keyframes fadeSlideUp {
+            from { opacity: 0; transform: translateY(18px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes modalPopIn {
+            from { opacity: 0; transform: scale(0.93) translateY(16px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        @keyframes nhfRippleExpand {
+            to { transform: scale(3.2); opacity: 0; }
+        }
+        .nhf-ripple {
+            position: absolute; border-radius: 50%; pointer-events: none; transform: scale(0);
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.6) 0%, rgba(255, 122, 0, 0.4) 55%, rgba(16, 185, 129, 0.2) 100%);
+            animation: nhfRippleExpand 0.6s var(--spring) forwards;
+        }
+
+        /* ==========================================================
+           AUTH SCREEN (V3.1 NEO-GLASS TIRANGA GATEWAY)
+           ========================================================== */
+        .auth-wrapper {
+            min-height: 100vh;
+            min-height: 100dvh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: calc(20px + var(--sat)) max(16px, var(--sar)) calc(24px + var(--sab)) max(16px, var(--sal));
+            position: relative;
+        }
+
+        .auth-container {
+            width: 100%;
+            max-width: 480px;
+            padding: clamp(26px, 4.5vw, 40px);
+            background: var(--bg-glass-strong);
+            backdrop-filter: blur(26px);
+            -webkit-backdrop-filter: blur(26px);
+            border-radius: 24px;
+            border: 1px solid var(--admin-border-strong);
+            box-shadow: var(--shadow-lg), 0 0 40px -12px rgba(255, 122, 0, 0.22), 0 0 40px -12px rgba(16, 185, 129, 0.22);
+            position: relative;
+            overflow: hidden;
+            animation: fadeSlideUp 0.55s var(--spring) forwards;
+        }
+        .auth-container::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 4.5px;
+            background: linear-gradient(90deg, var(--saffron) 0%, #FFFFFF 50%, var(--india-green) 100%);
+            box-shadow: 0 0 16px var(--saffron-glow);
+        }
+
+        .auth-brand-header {
+            text-align: center;
+            margin-bottom: 24px;
+        }
+        .auth-logo-crest {
+            background: rgba(255, 255, 255, 0.98);
+            padding: 10px 18px;
+            border-radius: 18px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 14px;
+            box-shadow: 0 0 28px rgba(255, 122, 0, 0.28), 0 0 28px rgba(16, 185, 129, 0.24), 0 10px 24px rgba(0, 0, 0, 0.45);
+            transition: transform 0.35s var(--bounce);
+        }
+        .auth-logo-crest:hover { transform: scale(1.05) rotate(-1.5deg); }
+        .auth-logo-crest img {
+            height: 82px;
+            width: auto;
+            object-fit: contain;
+            display: block;
+        }
+        .auth-brand-header h2 {
+            margin: 0;
+            font-size: 1.48rem;
+            font-weight: 900;
+            letter-spacing: -0.4px;
+        }
+        .auth-brand-header p {
+            margin: 5px 0 0 0;
+            font-size: 0.84rem;
+            color: var(--admin-text-light);
+            font-weight: 600;
+        }
+
+        .auth-back-home {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: var(--chakra-blue);
+            text-decoration: none;
+            margin-top: 18px;
+            transition: color 0.2s ease, transform 0.2s ease;
+        }
+        .auth-back-home:hover { color: var(--saffron-bright); transform: translateX(-3px); }
+
+        .captcha-box {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+        .captcha-img {
+            height: 56px;
+            width: 196px;
+            border-radius: 12px;
+            border: 1.5px solid var(--admin-border-strong);
+            background: #ffffff;
+            object-fit: contain;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+        }
+
+        /* ==========================================================
+           AUTHENTICATED ADMIN WORKSPACE SHELL (DARK GLASS)
+           ========================================================== */
+        .admin-workspace {
+            display: flex;
+            align-items: flex-start;
+            width: 100%;
+            min-height: 100vh;
+            min-height: 100dvh;
+        }
+
+        .admin-sidebar {
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            height: 100dvh;
+            width: var(--sidebar-width);
+            min-width: var(--sidebar-width);
+            background: rgba(6, 12, 28, 0.94);
+            backdrop-filter: blur(26px);
+            -webkit-backdrop-filter: blur(26px);
+            color: #f8fafc;
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid rgba(255, 255, 255, 0.11);
+            box-shadow: 6px 0 32px rgba(0, 0, 0, 0.65);
+            z-index: 1200;
+            transition: width 0.28s var(--spring), min-width 0.28s var(--spring), transform 0.28s var(--spring), opacity 0.2s ease;
+            padding-top: var(--sat);
+            padding-bottom: var(--sab);
+            padding-left: var(--sal);
+            flex-shrink: 0;
+        }
+
+        .admin-sidebar.sidebar-collapsed {
+            width: 0;
+            min-width: 0;
+            opacity: 0;
+            overflow: hidden;
+            border-right: none;
+            box-shadow: none;
+            pointer-events: none;
+            padding-left: 0;
+        }
+
+        .sidebar-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 14px 16px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.10);
+            flex-shrink: 0;
+        }
+
+        .sidebar-brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 800;
+            font-size: 0.96rem;
+            color: #ffffff;
+            white-space: nowrap;
+        }
+        .sidebar-logo-pill {
+            background: #ffffff;
+            padding: 4px 7px;
+            border-radius: 10px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 18px rgba(255, 122, 0, 0.28), 0 0 18px rgba(16, 185, 129, 0.24);
+        }
+        .sidebar-logo-pill img {
+            height: 36px;
+            width: auto;
+            display: block;
+        }
+
+        .sidebar-hide-btn {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            color: #e2e8f0;
+            width: 34px;
+            height: 34px;
+            border-radius: 9px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            flex-shrink: 0;
+        }
+        .sidebar-hide-btn:hover { background: var(--saffron); border-color: var(--saffron); color: #ffffff; }
+
+        /* Admin Avatar Profile Card in Sidebar */
+        .sidebar-user-card {
+            margin: 12px 14px 8px;
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-left: 3.5px solid var(--saffron);
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            flex-shrink: 0;
+        }
+        .sidebar-user-card:hover {
+            background: rgba(255, 255, 255, 0.11);
+            border-left-color: var(--india-green);
+            transform: translateX(3px);
+        }
+        .sidebar-user-avatar {
+            width: 46px;
+            height: 46px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2.5px solid transparent;
+            background:
+                linear-gradient(#040814, #040814) padding-box,
+                linear-gradient(135deg, var(--saffron), #FFFFFF, var(--india-green)) border-box;
+            flex-shrink: 0;
+        }
+        .sidebar-user-info { min-width: 0; flex: 1; }
+        .sidebar-user-name {
+            font-size: 0.92rem;
+            font-weight: 800;
+            color: #ffffff;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-bottom: 4px;
+        }
+        .sidebar-role-badge {
+            display: inline-block;
+            background: rgba(255, 122, 0, 0.20);
+            color: var(--saffron-bright);
+            border: 1px solid rgba(255, 122, 0, 0.42);
+            padding: 2px 9px;
+            border-radius: 20px;
+            font-size: 0.67rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .sidebar-nav {
+            flex: 1 1 auto;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            padding: 6px 12px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .sidebar-nav-section-label {
+            font-size: 0.67rem;
+            text-transform: uppercase;
+            letter-spacing: 0.9px;
+            color: #64748b;
+            font-weight: 800;
+            padding: 10px 10px 4px;
+        }
+        .sidebar-nav-btn {
+            width: 100%;
+            background: transparent;
+            border: 1px solid transparent;
+            color: #cbd5e1;
+            padding: 10px 12px;
+            border-radius: 10px;
+            font-size: 0.88rem;
+            font-weight: 600;
+            text-align: left;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+        }
+        .sidebar-nav-btn i { width: 18px; text-align: center; font-size: 0.95rem; flex-shrink: 0; }
+        .sidebar-nav-btn:hover {
+            background: rgba(255, 255, 255, 0.08);
+            color: #ffffff;
+            transform: translateX(3px);
+        }
+        .sidebar-nav-btn.active {
+            background: linear-gradient(135deg, var(--saffron) 0%, var(--saffron-deep) 48%, var(--india-green-deep) 100%);
+            color: #ffffff;
+            box-shadow: 0 6px 18px rgba(255, 122, 0, 0.35);
+        }
+        .sidebar-nav-btn.active i { color: #ffffff !important; }
+
+        .sidebar-footer {
+            padding: 12px 14px 16px;
+            border-top: 1px solid rgba(255, 255, 255, 0.10);
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .sidebar-footer .btn { width: 100%; }
+
+        .sidebar-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(4, 8, 20, 0.72);
+            z-index: 1150;
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+        }
+
+        .admin-main-area {
+            flex: 1 1 auto;
+            min-width: 0;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 0 max(clamp(10px, 2vw, 24px), var(--sar)) calc(32px + var(--sab)) max(clamp(10px, 2vw, 24px), var(--sal));
+        }
+
+        .dashboard-container {
+            width: 100%;
+            max-width: 1320px;
+            padding: 0 0 clamp(16px, 3vw, 28px) 0;
+            min-width: 0;
+            animation: fadeSlideUp 0.38s var(--spring);
+        }
+
+        /* Sticky Frosted Neo-Glass Header with Tiranga Top Rim */
+        .dashboard-header {
+            position: sticky;
+            top: 0;
+            z-index: 900;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            background: rgba(7, 14, 34, 0.88);
+            backdrop-filter: blur(22px) saturate(160%);
+            -webkit-backdrop-filter: blur(22px) saturate(160%);
+            padding: calc(15px + var(--sat)) clamp(14px, 2.5vw, 26px) 15px;
+            border-radius: 0 0 22px 22px;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-top: none;
+            box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.65);
+            margin-bottom: clamp(18px, 3vw, 26px);
+            overflow: hidden;
+        }
+        .dashboard-header::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 3.5px;
+            background: linear-gradient(90deg, var(--saffron) 0%, #FFFFFF 50%, var(--india-green) 100%);
+        }
+        .dashboard-header-left { display: flex; align-items: center; gap: 14px; min-width: 0; }
+        .header-logo-crest {
+            background: rgba(255, 255, 255, 0.98);
+            padding: 5px 9px;
+            border-radius: 13px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 20px rgba(255, 122, 0, 0.25), 0 0 20px rgba(16, 185, 129, 0.22);
+            flex-shrink: 0;
+        }
+        .header-logo-crest img { height: 46px; width: auto; display: block; object-fit: contain; }
+
+        .dashboard-header h2 {
+            margin: 0;
+            font-size: clamp(1.14rem, 2.3vw, 1.48rem);
+            color: #FFFFFF;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .dashboard-header-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+
+        .header-officer-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 5px 14px 5px 6px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-radius: 999px;
+            cursor: pointer;
+            transition: all 0.25s ease;
+        }
+        .header-officer-chip:hover {
+            border-color: var(--saffron);
+            background: rgba(255, 255, 255, 0.12);
+            transform: translateY(-2px);
+        }
+        .header-officer-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid transparent;
+            background:
+                linear-gradient(#040814, #040814) padding-box,
+                linear-gradient(135deg, var(--saffron), #FFFFFF, var(--india-green)) border-box;
+        }
+
+        .sidebar-toggle-btn {
+            width: 42px; height: 42px; min-height: 42px; padding: 0; flex-shrink: 0;
+            border-radius: 11px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.18);
+            color: #FFFFFF; display: inline-flex; align-items: center; justify-content: center;
+            cursor: pointer; transition: all 0.25s ease; font-size: 1.05rem;
+        }
+        .sidebar-toggle-btn:hover { background: var(--saffron); border-color: var(--saffron); color: #ffffff; }
+
+        /* Forms & Inputs (Dark Glass Contrast) */
+        .form-group { margin-bottom: 16px; position: relative; min-width: 0; }
+        .form-group label { display: block; margin-bottom: 6px; font-weight: 700; font-size: 0.86rem; color: #E2E8F0; }
+        .form-control {
+            width: 100%; max-width: 100%; padding: 11px 14px;
+            border: 1.5px solid rgba(255, 255, 255, 0.16); border-radius: var(--radius-sm);
+            font-size: 16px; min-height: 45px; outline: none; transition: all 0.22s ease;
+            background: rgba(4, 8, 20, 0.70); color: #FFFFFF;
+        }
+        .form-control::placeholder { color: #64748B; }
+        .form-control option { background: #070E22; color: #FFFFFF; }
+        .form-control:focus {
+            border-color: var(--saffron);
+            background: rgba(4, 8, 20, 0.92);
+            box-shadow: 0 0 0 3.5px rgba(255, 122, 0, 0.22);
+        }
+        .form-control:disabled { opacity: 0.55; cursor: not-allowed; }
+        input[type="checkbox"] { accent-color: var(--saffron); cursor: pointer; }
+
+        .otp-wrapper { position: relative; display: flex; align-items: center; }
+        .otp-wrapper input { padding-right: 46px; }
+        .toggle-visibility-btn {
+            position: absolute; right: 6px; background: none; border: none; cursor: pointer;
+            color: var(--admin-text-light); font-size: 1rem; width: 36px; height: 36px;
+            display: inline-flex; align-items: center; justify-content: center; transition: color 0.2s;
+        }
+        .toggle-visibility-btn:hover { color: var(--saffron-bright); }
+
+        /* Shimmer & Bounce Buttons */
+        .btn {
+            padding: 10px 18px; border: 1.5px solid transparent; border-radius: 999px;
+            font-weight: 800; font-size: 0.89rem; min-height: 44px; cursor: pointer;
+            transition: transform 0.25s var(--bounce), box-shadow 0.25s ease, background 0.25s ease, border-color 0.25s ease;
+            display: inline-flex; align-items: center; justify-content: center;
+            gap: 8px; text-decoration: none; position: relative; overflow: hidden; white-space: nowrap;
+        }
+        .btn::after {
+            content: ''; position: absolute; inset: 0; width: 42%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.30), transparent);
+            transform: translateX(-160%) skewX(-22deg); pointer-events: none;
+        }
+        .btn:hover::after { animation: shimmerSweep 0.8s ease; }
+        .btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none !important; }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--saffron) 0%, var(--saffron-deep) 52%, var(--india-green-deep) 100%);
+            background-size: 190% 190%;
+            color: #FFFFFF; width: 100%;
+            box-shadow: 0 8px 22px -6px var(--saffron-glow);
+            animation: tirangaFlow 8s ease infinite;
+        }
+        .btn-primary:hover { transform: translateY(-2px) scale(1.02); box-shadow: 0 14px 30px -6px rgba(255, 122, 0, 0.58); }
+
+        .btn-danger { background: linear-gradient(135deg, #F43F5E, #BE123C); color: #FFFFFF; }
+        .btn-danger:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(244, 63, 94, 0.42); }
+
+        .btn-success { background: linear-gradient(135deg, var(--india-green), var(--india-green-deep)); color: #FFFFFF; box-shadow: 0 8px 20px -6px var(--india-green-glow); }
+        .btn-success:hover { transform: translateY(-2px) scale(1.02); box-shadow: 0 14px 28px -6px rgba(16, 185, 129, 0.6); }
+
+        .btn-warning { background: linear-gradient(135deg, var(--saffron), #D97706); color: #FFFFFF; }
+        .btn-warning:hover { transform: translateY(-2px); box-shadow: 0 12px 24px -6px var(--saffron-glow); }
+
+        .btn-outline { background: rgba(255, 255, 255, 0.06); border: 1.5px solid rgba(255, 255, 255, 0.22); color: #F8FAFC; }
+        .btn-outline:hover { background: rgba(255, 255, 255, 0.14); border-color: var(--saffron-bright); color: #FFFFFF; transform: translateY(-2px); }
+
+        .btn-sm { padding: 6px 13px; font-size: 0.8rem; min-height: 36px; width: auto; }
+
+        .forgot-link {
+            display: block; text-align: center; margin-top: 15px; font-size: 0.88rem;
+            color: var(--saffron-bright); text-decoration: none; font-weight: 700; cursor: pointer; transition: color 0.2s;
+        }
+        .forgot-link:hover { color: var(--india-green); text-decoration: underline; }
+
+        .badge {
+            background: rgba(255, 122, 0, 0.18); color: var(--saffron-bright);
+            border: 1px solid rgba(255, 122, 0, 0.36); padding: 4px 11px;
+            border-radius: 999px; font-size: 0.74rem; font-weight: 800;
+            text-transform: uppercase; white-space: nowrap;
+        }
+
+        /* Dashboard Neo-Glass Cards with Hover Rotating Tiranga Rim */
+        .admin-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(272px, 100%), 1fr));
+            gap: clamp(14px, 2.2vw, 22px);
+        }
+        .admin-stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(165px, 100%), 1fr));
+            gap: clamp(12px, 2vw, 18px);
+            margin-bottom: 20px;
+        }
+        .admin-card {
+            background: var(--bg-glass);
+            backdrop-filter: blur(22px);
+            -webkit-backdrop-filter: blur(22px);
+            padding: clamp(20px, 2.8vw, 26px);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            border: 1px solid var(--admin-border);
+            border-top: 3.5px solid var(--saffron);
+            transition: transform 0.32s var(--spring), box-shadow 0.32s ease, background-color 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            position: relative;
+            overflow: hidden;
+            will-change: transform;
+        }
+        .admin-card::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            padding: 1.5px;
+            background: conic-gradient(
+                from var(--tiranga-angle),
+                rgba(255, 122, 0, 0.9),
+                rgba(255, 255, 255, 0.8),
+                rgba(56, 189, 248, 0.7),
+                rgba(16, 185, 129, 0.9),
+                rgba(255, 122, 0, 0.9)
+            );
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            mask-composite: exclude;
+            opacity: 0;
+            transition: opacity 0.32s ease;
+            pointer-events: none;
+        }
+        .admin-card:hover {
+            background: var(--bg-glass-hover);
+            transform: translateY(-6px);
+            box-shadow: var(--shadow-lg), 0 0 28px -8px rgba(255, 122, 0, 0.25), 0 0 28px -8px rgba(16, 185, 129, 0.25);
+        }
+        .admin-card:hover::before {
+            opacity: 1;
+            animation: spinTirangaBorder 4.2s linear infinite;
+        }
+        .admin-card h4 {
+            margin: 0 0 8px 0; font-size: 1.08rem; font-weight: 800; color: #FFFFFF;
+            display: flex; align-items: center; gap: 10px;
+        }
+        .admin-card p {
+            color: var(--admin-text-light); font-size: 0.88rem; margin-bottom: 20px; flex-grow: 1; line-height: 1.58;
+        }
+
+        .erp-highlight-card {
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.16) 0%, rgba(11, 44, 89, 0.72) 55%, rgba(255, 122, 0, 0.16) 100%);
+            border-top: 3.5px solid var(--india-green);
+        }
+        .erp-highlight-card h4 { color: #FFFFFF; }
+        .erp-highlight-card p { color: #CBD5E1; }
+
+        /* Profile & Security Panels */
+        .profile-hero-banner {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            flex-wrap: wrap;
+            padding: 24px;
+            background: linear-gradient(135deg, rgba(255, 122, 0, 0.16), rgba(13, 23, 50, 0.88) 45%, rgba(16, 185, 129, 0.18));
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-radius: var(--radius);
+            color: #ffffff;
+            margin-bottom: 22px;
+            position: relative;
+            overflow: hidden;
+        }
+        .profile-hero-banner::after {
+            content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 3.5px;
+            background: linear-gradient(90deg, var(--saffron), #FFFFFF, var(--india-green));
+        }
+        .profile-big-avatar {
+            width: 96px;
+            height: 96px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 3.5px solid transparent;
+            background:
+                linear-gradient(#040814, #040814) padding-box,
+                linear-gradient(135deg, var(--saffron), #FFFFFF, var(--india-green)) border-box;
+            flex-shrink: 0;
+            box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
+        }
+
+        .pw-strength-track {
+            height: 7px;
+            background: rgba(255, 255, 255, 0.12);
+            border-radius: 99px;
+            overflow: hidden;
+            margin-top: 8px;
+        }
+        .pw-strength-fill {
+            height: 100%; width: 0%; border-radius: 99px;
+            transition: width 0.25s ease, background-color 0.25s ease;
+        }
+
+        /* Drag-and-Drop Team Reordering Rows */
+        tr.team-drag-row { cursor: grab; transition: background-color 0.15s ease; }
+        tr.team-drag-row:active { cursor: grabbing; }
+        tr.team-drag-row.dragging { opacity: 0.45; background: rgba(56, 189, 248, 0.16); }
+        tr.team-drag-row.drag-over { border-top: 3px solid var(--saffron); background: rgba(255, 122, 0, 0.14); }
+        .drag-handle {
+            color: var(--admin-text-light); font-size: 1.05rem; padding: 4px 8px;
+            cursor: grab; display: inline-flex; align-items: center; gap: 6px;
+        }
+        .seq-pill {
+            display: inline-flex; align-items: center; justify-content: center;
+            min-width: 28px; height: 26px; border-radius: 8px;
+            background: rgba(255, 122, 0, 0.18); border: 1px solid rgba(255, 122, 0, 0.36);
+            color: var(--saffron-bright); font-weight: 800; font-size: 0.78rem;
+        }
+
+        /* ERP Per-User Permissions */
+        .erp-perm-box {
+            margin-top: 14px;
+            padding: 16px;
+            background: rgba(4, 8, 20, 0.55);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-left: 4px solid var(--india-green);
+            border-radius: var(--radius-sm);
+        }
+        .erp-perm-box-header {
+            display: flex; align-items: center; justify-content: space-between;
+            flex-wrap: wrap; gap: 10px; margin-bottom: 12px;
+        }
+        .erp-perm-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+            gap: 12px;
+        }
+        .erp-perm-item label { font-size: 0.78rem; font-weight: 700; color: #CBD5E1; margin-bottom: 4px; }
+        .erp-perm-item select { min-height: 38px; padding: 6px 10px; font-size: 0.86rem; }
+
+        /* Access Table Pills */
+        .perm-cell-stack { display: flex; flex-direction: column; gap: 5px; min-width: 220px; max-width: 380px; }
+        .perm-group-row { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+        .perm-group-label { font-size: 0.68rem; font-weight: 800; text-transform: uppercase; color: #94A3B8; margin-right: 2px; }
+        .perm-pill { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; white-space: nowrap; }
+        .perm-pill-web { background: rgba(56, 189, 248, 0.16); color: #7DD3FC; border: 1px solid rgba(56, 189, 248, 0.38); }
+        .perm-pill-erp { background: rgba(16, 185, 129, 0.16); color: #34D399; border: 1px solid rgba(16, 185, 129, 0.38); }
+        .perm-pill-all { background: rgba(255, 122, 0, 0.20); color: var(--saffron-bright); border: 1px solid rgba(255, 122, 0, 0.45); }
+        .perm-pill-none { background: rgba(255, 255, 255, 0.08); color: #94A3B8; border: 1px solid rgba(255, 255, 255, 0.14); }
+
+        /* Tables & Glass Form Panels */
+        .table-wrapper {
+            background: var(--bg-glass);
+            backdrop-filter: blur(22px);
+            -webkit-backdrop-filter: blur(22px);
+            border: 1px solid var(--admin-border);
+            border-radius: var(--radius);
+            padding: clamp(10px, 2vw, 18px);
+            box-shadow: var(--shadow);
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            max-width: 100%;
+        }
+        table { width: 100%; border-collapse: collapse; text-align: left; }
+        th, td { padding: 13px 11px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); vertical-align: middle; font-size: 0.9rem; color: #E2E8F0; }
+        th { font-weight: 800; color: var(--saffron-bright); font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.6px; white-space: nowrap; }
+        tbody tr { transition: background-color 0.18s ease; }
+        tbody tr:hover { background: rgba(255, 255, 255, 0.05); }
+        tbody tr:last-child td { border-bottom: none; }
+
+        .cke, .cke_inner, .cke_contents { max-width: 100% !important; width: 100% !important; border-radius: 10px; overflow: hidden; }
+        .error-msg { color: #FDA4AF; font-size: 0.88rem; font-weight: 700; margin-top: 12px; text-align: center; display: none; }
+        .status-msg { margin-top: 14px; font-weight: 700; text-align: center; display: none; padding: 11px 14px; border-radius: var(--radius-sm); }
+
+        .form-panel {
+            background: var(--bg-glass);
+            backdrop-filter: blur(22px);
+            -webkit-backdrop-filter: blur(22px);
+            border: 1px solid var(--admin-border);
+            border-top: 3px solid rgba(255, 122, 0, 0.65);
+            padding: clamp(18px, 3vw, 28px);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            margin-bottom: clamp(18px, 3vw, 26px);
+            max-width: 100%;
+        }
+        .form-panel h3, .form-panel h4 { color: #FFFFFF; }
+        .responsive-form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+            gap: 15px;
+            margin-bottom: 16px;
+        }
+        .toolbar-panel { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 14px; }
+        .toolbar-filters { display: flex; gap: 12px; flex: 1 1 320px; flex-wrap: wrap; min-width: 0; }
+        .toolbar-search-group { margin: 0; flex: 1 1 240px; min-width: min(240px, 100%); }
+        .toolbar-select-group { margin: 0; flex: 1 1 170px; min-width: min(170px, 100%); }
+        .toolbar-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+
+        .search-input-wrap { position: relative; }
+        .search-input-wrap i { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--admin-text-light); pointer-events: none; }
+        .search-input-wrap .form-control { padding-left: 40px; }
+
+        .team-edit-photo-preview {
+            display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+            background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.14);
+            border-left: 4px solid var(--saffron); border-radius: var(--radius-sm);
+            padding: 12px 14px; margin-bottom: 12px;
+        }
+        .team-edit-photo-preview img { width: 58px; height: 58px; border-radius: 50%; object-fit: cover; border: 2px solid var(--saffron); }
+
+        /* Member Management Subtabs & Status Pills */
+        .member-subtabs { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+        .member-subtab-btn {
+            background: rgba(255, 255, 255, 0.06); border: 1.5px solid rgba(255, 255, 255, 0.16); color: #E2E8F0;
+            padding: 10px 20px; min-height: 44px; border-radius: 999px; font-weight: 700;
+            cursor: pointer; transition: all 0.25s var(--bounce); display: inline-flex; align-items: center; gap: 8px;
+        }
+        .member-subtab-btn:hover { border-color: var(--saffron); color: #FFFFFF; transform: translateY(-2px); }
+        .member-subtab-btn.active {
+            background: linear-gradient(135deg, var(--saffron), var(--india-green));
+            color: #FFFFFF; border-color: transparent;
+            box-shadow: 0 8px 22px -4px var(--saffron-glow);
+        }
+        .member-subtab-panel.hidden { display: none; }
+
+        .ref-code-badge {
+            display: inline-block; background: rgba(56, 189, 248, 0.16); color: #7DD3FC;
+            border: 1px solid rgba(56, 189, 248, 0.36); padding: 4px 10px; border-radius: 8px;
+            font-size: 0.78rem; font-weight: 800; white-space: nowrap;
+        }
+        .status-pill { padding: 4px 11px; border-radius: 999px; font-size: 0.74rem; font-weight: 800; text-transform: capitalize; display: inline-block; white-space: nowrap; }
+        .status-pending { background: rgba(255, 122, 0, 0.22); color: #FDBA74; border: 1px solid rgba(255, 122, 0, 0.4); }
+        .status-approved, .status-active { background: rgba(16, 185, 129, 0.20); color: #34D399; border: 1px solid rgba(16, 185, 129, 0.4); }
+        .status-expiring { background: rgba(245, 158, 11, 0.22); color: #FCD34D; border: 1px solid rgba(245, 158, 11, 0.4); }
+        .status-rejected, .status-revoked { background: rgba(244, 63, 94, 0.20); color: #FDA4AF; border: 1px solid rgba(244, 63, 94, 0.4); }
+        .status-expired { background: rgba(148, 163, 184, 0.18); color: #CBD5E1; border: 1px solid rgba(148, 163, 184, 0.35); }
+
+        .auto-expiry-banner {
+            display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+            background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.30);
+            border-left: 4px solid var(--saffron); border-radius: var(--radius-sm);
+            padding: 13px 16px; margin-bottom: 20px; font-size: 0.88rem; color: #E2E8F0;
+        }
+        .renew-presets { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+        .renew-preset-btn {
+            background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.20); color: #FFFFFF;
+            padding: 7px 12px; min-height: 36px; border-radius: 999px; font-size: 0.82rem; font-weight: 700; cursor: pointer; transition: 0.2s;
+        }
+        .renew-preset-btn:hover { background: var(--saffron); border-color: var(--saffron); }
+        .action-btn-group { display: flex; gap: 6px; flex-wrap: nowrap; align-items: center; }
+
+        /* Modals (Dark Neo-Glass) */
+        .mm-modal-overlay {
+            position: fixed; inset: 0; background: rgba(4, 8, 20, 0.84); z-index: 5000;
+            backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+            display: flex; align-items: center; justify-content: center;
+            padding: calc(14px + var(--sat)) max(14px, var(--sar)) calc(14px + var(--sab)) max(14px, var(--sal));
+            overflow-y: auto;
+        }
+        .mm-modal-box {
+            background: rgba(10, 18, 42, 0.97); border: 1px solid rgba(255, 255, 255, 0.18);
+            border-top: 4px solid var(--saffron); border-radius: 22px; box-shadow: var(--shadow-lg);
+            max-width: 820px; width: 100%; max-height: calc(100dvh - 28px - var(--sat) - var(--sab));
+            overflow-y: auto; padding: clamp(18px, 3vw, 28px); animation: modalPopIn 0.28s var(--spring);
+        }
+        .mm-modal-box-sm { max-width: 510px; }
+        .mm-modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; flex-wrap: wrap; gap: 10px; }
+        .mm-modal-header h3 { margin: 0; color: #FFFFFF; display: flex; align-items: center; gap: 10px; }
+        .mm-modal-close {
+            background: rgba(255, 255, 255, 0.10); border: none; border-radius: 50%; width: 38px; height: 38px;
+            display: inline-flex; align-items: center; justify-content: center; font-size: 1.15rem; cursor: pointer; color: #FFFFFF; transition: 0.2s;
+        }
+        .mm-modal-close:hover { background: var(--admin-danger); color: #FFFFFF; transform: rotate(90deg); }
+
+        .app-detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)); gap: 12px 18px; font-size: 0.9rem; color: #CBD5E1; }
+        .app-detail-grid strong { color: #FFFFFF; }
+        .app-detail-grid div { padding-bottom: 8px; border-bottom: 1px dashed rgba(255, 255, 255, 0.14); overflow-wrap: anywhere; }
+        .app-doc-preview { margin-top: 18px; text-align: center; }
+        .app-doc-preview img { max-width: 100%; max-height: 320px; border-radius: var(--radius-sm); border: 1px solid rgba(255, 255, 255, 0.2); }
+        .dash-section-title { margin-top: 0; margin-bottom: 14px; font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.9px; color: var(--saffron-bright); font-weight: 800; }
+
+        .idcard-photo-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+        .idcard-photo-row input[type="file"] { flex: 1 1 190px; }
+        .authority-select-row { display: flex; gap: 8px; align-items: stretch; }
+
+        /* ==========================================================
+           MNC-GRADE CR80 ID CARD STUDIO PREVIEW (53.98mm x 85.6mm)
+           Print-Accurate White/Navy Card Faces with Crisp New Logo.png
+           ========================================================== */
+        .idcard-preview-row {
+            display: flex; gap: 24px; flex-wrap: wrap; justify-content: center;
+            padding: 20px 0; max-width: 100%; overflow-x: auto;
+        }
+        .idcard-action-bar { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-bottom: 22px; }
+        .idcard-view-modal-body {
+            display: flex; gap: 22px; flex-wrap: wrap; justify-content: center;
+            background: rgba(4, 8, 20, 0.82); border: 1px solid rgba(255, 255, 255, 0.14);
+            padding: 22px; border-radius: 14px; overflow-x: auto;
+        }
+
+        .id-card-face {
+            width: 53.98mm; height: 85.6mm; border-radius: 3mm; overflow: hidden; position: relative;
+            font-family: 'Plus Jakarta Sans', sans-serif; color: #0B2C59; background: #ffffff;
+            box-shadow: 0 18px 38px rgba(0, 0, 0, 0.55), 0 0 22px rgba(255, 122, 0, 0.18); box-sizing: border-box;
+            border: 0.3mm solid #cbd5e1; flex-shrink: 0; display: flex; flex-direction: column;
+        }
+        .idcard-placeholder { font-size: 0.78rem; color: #64748b; text-align: center; margin: auto 4mm; }
+
+        /* MNC Front Face */
+        .id-card-front { background: linear-gradient(180deg, #ffffff 0%, #ffffff 48%, #f4f8fb 48%, #f4f8fb 100%); }
+        .mnc-f-tribar {
+            height: 2.6mm; width: 100%; flex-shrink: 0;
+            background: linear-gradient(90deg, #FF7A00 0%, #FF7A00 35%, #FFFFFF 35%, #FFFFFF 65%, #10B981 65%, #10B981 100%);
+        }
+        .mnc-f-logo-zone {
+            background: #ffffff; padding: 1.4mm 3mm 1mm; text-align: center;
+            border-bottom: 0.5mm solid #E59819; flex-shrink: 0;
+        }
+        .mnc-f-logo-img {
+            height: 14mm; max-width: 36mm; width: auto; object-fit: contain; display: block; margin: 0 auto;
+        }
+        .mnc-f-body {
+            flex: 1 1 auto; display: flex; flex-direction: column; align-items: center;
+            padding: 1.8mm 3.2mm 1.5mm; text-align: center;
+        }
+        .mnc-f-photo {
+            width: 21mm; height: 21mm; border-radius: 50%; object-fit: cover;
+            border: 0.8mm solid #0B2C59; box-shadow: 0 0 0 0.5mm #E59819, 0 2mm 4mm rgba(11, 44, 89, 0.16);
+            margin-bottom: 1.4mm; background: #ffffff;
+        }
+        .mnc-f-name {
+            font-size: 8.6pt; font-weight: 800; color: #0B2C59; margin: 0 0 0.8mm 0;
+            text-transform: uppercase; line-height: 1.15;
+        }
+        .mnc-f-role {
+            font-size: 5.8pt; font-weight: 800; color: #ffffff; background: #0089A7;
+            padding: 0.7mm 2.8mm; border-radius: 99px; text-transform: uppercase;
+            letter-spacing: 0.4px; margin: 0 0 1.8mm 0;
+        }
+        .mnc-f-data-box {
+            width: 100%; background: #ffffff; border: 0.25mm solid #cbd5e1;
+            border-radius: 1.8mm; padding: 1.2mm 2mm; text-align: left;
+        }
+        .mnc-f-row {
+            display: flex; justify-content: space-between; align-items: center;
+            font-size: 5.6pt; padding: 0.65mm 0; border-bottom: 0.2mm dashed #e2e8f0;
+        }
+        .mnc-f-row:last-child { border-bottom: none; }
+        .mnc-f-row span { color: #64748b; font-weight: 600; }
+        .mnc-f-row strong { color: #0B2C59; font-weight: 800; }
+        .mnc-f-footer {
+            background: #071A36; border-top: 0.5mm solid #E59819; color: #ffffff;
+            text-align: center; font-size: 5pt; font-weight: 800; letter-spacing: 0.35px;
+            padding: 1.3mm 1mm; flex-shrink: 0;
+        }
+
+        /* MNC Back Face */
+        .id-card-back { background: #071A36; color: #f8fafc; }
+        .mnc-b-header {
+            background: #0B2C59; border-bottom: 0.55mm solid #E59819;
+            padding: 2mm 2mm 1.5mm; text-align: center; flex-shrink: 0;
+        }
+        .mnc-b-header h4 { margin: 0; font-size: 7pt; font-weight: 800; color: #ffffff; letter-spacing: 0.4px; }
+        .mnc-b-header p { margin: 0.5mm 0 0; font-size: 4.8pt; font-weight: 700; color: #7DD3FC; }
+        .mnc-b-body {
+            flex: 1 1 auto; display: flex; flex-direction: column; align-items: center;
+            padding: 2mm 3.2mm 1.4mm;
+        }
+        .mnc-b-qr-card {
+            background: #ffffff; border: 0.6mm solid #0089A7; border-radius: 2mm;
+            padding: 1.4mm 1.8mm 1mm; text-align: center; margin-bottom: 1.8mm;
+        }
+        .mnc-b-qr-slot { display: flex; justify-content: center; align-items: center; }
+        .mnc-b-qr-slot img, .mnc-b-qr-slot canvas { width: 22mm !important; height: 22mm !important; display: block; }
+        .mnc-b-qr-label { font-size: 4.9pt; font-weight: 800; color: #0B2C59; margin-top: 0.8mm; letter-spacing: 0.3px; }
+        .mnc-b-info { width: 100%; margin-bottom: 1mm; }
+        .mnc-b-row {
+            display: flex; justify-content: space-between; align-items: flex-start; gap: 2mm;
+            font-size: 5.1pt; padding: 0.55mm 0; border-bottom: 0.2mm solid rgba(255, 255, 255, 0.14);
+        }
+        .mnc-b-row span { color: #94a3b8; font-weight: 600; flex-shrink: 0; }
+        .mnc-b-row strong { color: #ffffff; text-align: right; word-break: break-word; line-height: 1.2; }
+        .mnc-b-office { font-size: 4.8pt; color: #F5B041; font-weight: 700; text-align: center; margin: 1mm 0; }
+        .mnc-b-sig-card {
+            margin-top: auto; width: 100%; background: #ffffff; color: #0B2C59;
+            border: 0.45mm solid #E59819; border-radius: 1.6mm; padding: 1mm 2mm; text-align: center;
+        }
+        .mnc-b-sig-img { max-width: 38mm; height: 8.5mm; object-fit: contain; display: block; margin: 0 auto 0.5mm; }
+        .mnc-b-sig-blank { height: 8.5mm; border-bottom: 0.2mm solid #94a3b8; width: 32mm; margin: 0 auto 0.5mm; }
+        .mnc-b-sig-name { font-size: 6pt; font-weight: 800; line-height: 1.1; }
+        .mnc-b-sig-desig { font-size: 4.7pt; color: #0089A7; font-weight: 800; text-transform: uppercase; }
+        .mnc-b-footer {
+            background: #0089A7; color: #ffffff; text-align: center;
+            font-size: 5pt; font-weight: 800; padding: 1.1mm 1mm; flex-shrink: 0;
+        }
+
+        /* Responsive */
+        @media (max-width: 992px) {
+            .admin-sidebar {
+                position: fixed; left: 0; top: 0; width: min(296px, 84vw); min-width: 0; transform: translateX(0);
+            }
+            .admin-sidebar.sidebar-collapsed {
+                width: min(296px, 84vw); min-width: 0; opacity: 1; transform: translateX(-105%); pointer-events: none;
+            }
+        }
+        @media (max-width: 768px) {
+            .dashboard-header { flex-direction: column; align-items: stretch; }
+            .dashboard-header-actions { width: 100%; justify-content: space-between; }
+            .member-subtabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+            .toolbar-actions { width: 100%; }
+            .toolbar-actions .btn { flex: 1 1 130px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- V3.1 Global Motion Layers -->
+    <div class="tiranga-scroll-progress" id="tiranga-scroll-progress" aria-hidden="true"></div>
+    <div class="ambient-aurora" aria-hidden="true">
+        <div class="aurora-orb aurora-saffron"></div>
+        <div class="aurora-orb aurora-chakra"></div>
+        <div class="aurora-orb aurora-green"></div>
+    </div>
+
+    <!-- =====================================================================
+         AUTHENTICATION SCREEN (UNIFIED EMAIL OR MOBILE + PASSWORD + CAPTCHA)
+         ===================================================================== -->
+    <div id="login-screen" class="auth-wrapper">
+        <div class="auth-container">
+
+            <div class="auth-brand-header">
+                <div class="auth-logo-crest">
+                    <img src="images/New Logo.png" alt="New Horizons Foundation Logo">
+                </div>
+                <h2 class="tiranga-text">New Horizons Foundation</h2>
+                <p>Secure Governance &amp; Digital Office Gateway</p>
+            </div>
+
+            <!-- Unified Email/Mobile + Password + CAPTCHA Login Form -->
+            <form id="login-form">
+                <div class="form-group">
+                    <label for="login-identifier">Registered Email or Mobile Number</label>
+                    <input type="text" id="login-identifier" class="form-control" placeholder="e.g. officer@nhf.org.in or 9876543210" autocomplete="username" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="login-password">Password</label>
+                    <div class="otp-wrapper">
+                        <input type="password" id="login-password" class="form-control" placeholder="Enter your password" autocomplete="current-password" required>
+                        <button type="button" id="toggle-login-pw-btn" class="toggle-visibility-btn" aria-label="Toggle password visibility">
+                            <i class="fa-solid fa-eye-slash" id="toggle-login-pw-icon"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="login-captcha-input">Security CAPTCHA</label>
+                    <div class="captcha-box">
+                        <img id="login-captcha-img" class="captcha-img" src="" alt="Security CAPTCHA">
+                        <button type="button" id="refresh-login-captcha-btn" class="btn btn-outline btn-sm" title="Refresh CAPTCHA">
+                            <i class="fa-solid fa-rotate-right"></i> Refresh
+                        </button>
+                    </div>
+                    <input type="text" id="login-captcha-input" class="form-control" placeholder="Type characters shown above" autocomplete="off" required>
+                </div>
+
+                <button type="submit" id="login-submit-btn" class="btn btn-primary">
+                    <i class="fa-solid fa-right-to-bracket"></i> Sign In Securely
+                </button>
+                <a class="forgot-link" id="show-recovery-btn"><i class="fa-solid fa-key"></i> Forgot Password?</a>
+                <p id="login-error-msg" class="error-msg"></p>
+            </form>
+
+            <!-- Forgot Password Step 1: Request OTP (With CAPTCHA) -->
+            <form id="recovery-request-form" class="hidden">
+                <h3 style="margin:0 0 8px 0; color:#FFFFFF; font-size:1.12rem; text-align:center;">
+                    <i class="fa-solid fa-key text-primary"></i> Recover Account Password
+                </h3>
+                <p style="font-size:0.84rem; color:var(--admin-text-light); text-align:center; margin:0 0 18px 0;">
+                    Enter your registered Email or Mobile Number. We will send a 6-digit verification code via official email.
+                </p>
+
+                <div class="form-group">
+                    <label for="rec-identifier">Registered Email or Mobile Number</label>
+                    <input type="text" id="rec-identifier" class="form-control" placeholder="Email or 10-digit Mobile" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="rec-captcha-input">Security CAPTCHA</label>
+                    <div class="captcha-box">
+                        <img id="rec-captcha-img" class="captcha-img" src="" alt="Recovery CAPTCHA">
+                        <button type="button" id="refresh-rec-captcha-btn" class="btn btn-outline btn-sm" title="Refresh CAPTCHA">
+                            <i class="fa-solid fa-rotate-right"></i> Refresh
+                        </button>
+                    </div>
+                    <input type="text" id="rec-captcha-input" class="form-control" placeholder="Type characters shown above" autocomplete="off" required>
+                </div>
+
+                <button type="submit" id="rec-send-otp-btn" class="btn btn-primary">
+                    <i class="fa-solid fa-paper-plane"></i> Send Verification Code
+                </button>
+                <button type="button" id="back-to-login-btn" class="btn btn-outline" style="width:100%; margin-top:10px;">
+                    <i class="fa-solid fa-arrow-left"></i> Return to Sign In
+                </button>
+                <div id="recovery-status" class="status-msg"></div>
+            </form>
+
+            <!-- Forgot Password Step 2: Verify OTP & Set New Password -->
+            <form id="recovery-confirm-form" class="hidden">
+                <h3 style="margin:0 0 8px 0; color:#FFFFFF; font-size:1.12rem; text-align:center;">
+                    <i class="fa-solid fa-shield-halved text-primary"></i> Set New Password
+                </h3>
+                <p id="rec-otp-sent-hint" style="font-size:0.84rem; color:#34D399; font-weight:700; text-align:center; margin:0 0 16px 0;"></p>
+
+                <div class="form-group">
+                    <label for="rec-otp-code">6-Digit Verification Code (OTP)</label>
+                    <input type="tel" id="rec-otp-code" class="form-control strict-tel-input" inputmode="numeric" maxlength="6" placeholder="Enter 6-digit OTP" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="rec-new-pw">New Password (Min 8 chars, letter + number)</label>
+                    <div class="otp-wrapper">
+                        <input type="password" id="rec-new-pw" class="form-control" placeholder="Enter new strong password" required>
+                        <button type="button" id="toggle-rec-new-pw" class="toggle-visibility-btn"><i class="fa-solid fa-eye-slash" id="toggle-rec-new-pw-icon"></i></button>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="rec-confirm-pw">Confirm New Password</label>
+                    <input type="password" id="rec-confirm-pw" class="form-control" placeholder="Re-enter new password" required>
+                </div>
+
+                <button type="submit" id="rec-confirm-btn" class="btn btn-success" style="width:100%;">
+                    <i class="fa-solid fa-check-double"></i> Reset Password
+                </button>
+                <button type="button" id="rec-restart-btn" class="btn btn-outline" style="width:100%; margin-top:10px;">
+                    <i class="fa-solid fa-arrow-left"></i> Back
+                </button>
+                <div id="recovery-confirm-status" class="status-msg"></div>
+            </form>
+
+            <div style="text-align:center;">
+                <a href="/" class="auth-back-home"><i class="fa-solid fa-globe"></i> Return to NHF Public Website</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         AUTHENTICATED ADMIN WORKSPACE (SIDEBAR + ALL MANAGEMENT SCREENS)
+         ===================================================================== -->
+    <div id="admin-workspace" class="admin-workspace hidden">
+        <div id="sidebar-backdrop" class="sidebar-backdrop hidden"></div>
+
+        <!-- Collapsible Left Control Panel Sidebar -->
+        <aside id="admin-sidebar" class="admin-sidebar hidden" aria-label="Control Panel Sidebar">
+            <div class="sidebar-top">
+                <div class="sidebar-brand">
+                    <span class="sidebar-logo-pill"><img src="images/New Logo.png" alt="NHF"></span>
+                    <span class="tiranga-text" style="font-weight:900;">NHF Admin</span>
+                </div>
+                <button type="button" id="sidebar-hide-btn" class="sidebar-hide-btn" title="Hide Menu" aria-label="Hide Menu">
+                    <i class="fa-solid fa-angles-left"></i>
+                </button>
+            </div>
+
+            <!-- Admin Avatar + Identity Card (Clicks to My Profile) -->
+            <div class="sidebar-user-card" id="sidebar-profile-trigger" title="Open My Profile">
+                <img id="sidebar-user-avatar" class="sidebar-user-avatar" src="images/New Logo.png" alt="Admin Photo">
+                <div class="sidebar-user-info">
+                    <div id="sidebar-user-name" class="sidebar-user-name">Administrator</div>
+                    <span id="sidebar-role-badge" class="sidebar-role-badge">Role</span>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <div class="sidebar-nav-section-label">Overview</div>
+                <button type="button" id="side-nav-dashboard" class="sidebar-nav-btn" data-target="dashboard-screen">
+                    <i class="fa-solid fa-grip"></i> Control Panel Home
+                </button>
+
+                <div class="sidebar-nav-section-label" id="side-erp-section-label">Digital Office &amp; Finance</div>
+                <a href="office/mis.html" id="side-nav-office-erp" class="sidebar-nav-btn hidden">
+                    <i class="fa-solid fa-building-shield" style="color: #34d399;"></i> Office &amp; Finance ERP
+                </a>
+                <a href="office/governance.html" id="side-nav-governance" class="sidebar-nav-btn hidden">
+                    <i class="fa-solid fa-scale-balanced" style="color: #fbbf24;"></i> Governance &amp; Policies
+                </a>
+
+                <div class="sidebar-nav-section-label">Website &amp; Members</div>
+                <button type="button" id="side-nav-activity" class="sidebar-nav-btn hidden" data-target="activity-screen">
+                    <i class="fa-solid fa-chart-line" style="color: #fbbf24;"></i> System Activity Log
+                </button>
+                <button type="button" id="side-nav-access" class="sidebar-nav-btn hidden" data-target="access-screen">
+                    <i class="fa-solid fa-user-shield" style="color: #60a5fa;"></i> Manage Team Access
+                </button>
+                <button type="button" id="side-nav-content" class="sidebar-nav-btn hidden" data-target="content-screen">
+                    <i class="fa-solid fa-pen-to-square" style="color: #a78bfa;"></i> Website Content
+                </button>
+                <button type="button" id="side-nav-announcements" class="sidebar-nav-btn hidden" data-target="announcements-screen">
+                    <i class="fa-solid fa-bullhorn" style="color: #34d399;"></i> Announcements
+                </button>
+                <button type="button" id="side-nav-media" class="sidebar-nav-btn hidden" data-target="media-screen">
+                    <i class="fa-solid fa-images" style="color: #f472b6;"></i> Media &amp; Team
+                </button>
+                <button type="button" id="side-nav-popup" class="sidebar-nav-btn hidden" data-target="popup-screen">
+                    <i class="fa-solid fa-window-restore" style="color: #fb7185;"></i> Popup Banner
+                </button>
+                <button type="button" id="side-nav-members" class="sidebar-nav-btn hidden" data-target="member-mgmt-screen">
+                    <i class="fa-solid fa-address-card" style="color: #22d3ee;"></i> Member Management
+                </button>
+
+                <div class="sidebar-nav-section-label">My Account</div>
+                <button type="button" id="side-nav-profile" class="sidebar-nav-btn" data-target="profile-screen">
+                    <i class="fa-solid fa-id-badge" style="color: #7DD3FC;"></i> My Profile
+                </button>
+                <button type="button" id="side-nav-reset-pw" class="sidebar-nav-btn" data-target="reset-password-screen">
+                    <i class="fa-solid fa-lock" style="color: #FFA94D;"></i> Reset Password
+                </button>
+            </nav>
+
+            <div class="sidebar-footer">
+                <button type="button" id="sidebar-logout-btn" class="btn btn-danger btn-sm">
+                    <i class="fa-solid fa-right-from-bracket"></i> Log Out
+                </button>
+            </div>
+        </aside>
+
+        <!-- MAIN WORKSPACE AREA -->
+        <div class="admin-main-area">
+
+            <!-- 1. DASHBOARD HOME SCREEN -->
+            <div id="dashboard-screen" class="dashboard-container hidden">
+                <div class="dashboard-header">
+                    <div class="dashboard-header-left">
+                        <span class="header-logo-crest">
+                            <img src="images/New Logo.png" alt="NHF Logo">
+                        </span>
+                        <div>
+                            <h2><span class="tiranga-text">New Horizons Foundation</span> &bull; Control Panel</h2>
+                            <div id="welcome-message" style="color: var(--admin-text-light); font-size: 0.9rem; font-weight: 700;"></div>
+                        </div>
+                    </div>
+                    <div class="dashboard-header-actions">
+                        <div class="header-officer-chip" id="header-profile-chip" title="Open My Profile">
+                            <img id="header-officer-avatar" class="header-officer-avatar" src="images/New Logo.png" alt="Officer">
+                            <div>
+                                <div id="header-officer-name" style="font-size:0.84rem; font-weight:800; color:#FFFFFF; line-height:1.15;">Officer</div>
+                                <div id="role-badge" style="font-size:0.7rem; font-weight:700; color:var(--saffron-bright);">Role</div>
+                            </div>
+                        </div>
+                        <button type="button" id="dash-reset-pw-btn" class="btn btn-outline btn-sm">
+                            <i class="fa-solid fa-key"></i> Password
+                        </button>
+                        <button type="button" id="logout-btn" class="btn btn-danger btn-sm">
+                            <i class="fa-solid fa-right-from-bracket"></i> Log Out
+                        </button>
+                    </div>
+                </div>
+
+                <div class="admin-grid">
+                    <div id="card-office-erp" class="admin-card erp-highlight-card hidden" data-tilt>
+                        <h4><i class="fa-solid fa-building-shield" style="color: #34d399;"></i> NHF Digital Office &amp; ERP</h4>
+                        <p>Launch the NGO Finance &amp; Record suite: MIS, Treasurer Vouchers, General Ledger, Passbooks, Office Vault, Data Sheets &amp; Annual Reports.</p>
+                        <a id="open-office-erp-btn" href="office/mis.html" class="btn btn-success"><i class="fa-solid fa-arrow-up-right-from-square"></i> Open Digital Office ERP</a>
+                    </div>
+
+                    <div id="card-governance" class="admin-card hidden" style="border-top-color: var(--saffron);" data-tilt>
+                        <h4><i class="fa-solid fa-scale-balanced" style="color: var(--saffron-bright);"></i> Governance &amp; Policies</h4>
+                        <p>Configure live expense approval tiers, Role Boundary Templates, statutory IDs, and Financial Year audit locks.</p>
+                        <a href="office/governance.html" class="btn btn-warning"><i class="fa-solid fa-sliders"></i> Manage Policies</a>
+                    </div>
+
+                    <div id="card-activity" class="admin-card hidden" style="border-top-color: #f59e0b;" data-tilt>
+                        <h4><i class="fa-solid fa-chart-line" style="color: #fbbf24;"></i> System Activity Log</h4>
+                        <p>Monitor logins, edits, uploads, and audit changes made by all authorized officers.</p>
+                        <button type="button" id="view-activity-btn" class="btn btn-primary"><i class="fa-solid fa-eye"></i> View Activity</button>
+                    </div>
+
+                    <div id="card-access" class="admin-card hidden" style="border-top-color: var(--chakra-blue);" data-tilt>
+                        <h4><i class="fa-solid fa-user-shield" style="color: var(--chakra-blue);"></i> Manage Team Access</h4>
+                        <p>Authorize officers, preset profile photos, and delegate Website or Digital Office ERP permissions.</p>
+                        <button type="button" id="manage-access-btn" class="btn btn-primary"><i class="fa-solid fa-key"></i> Edit Permissions</button>
+                    </div>
+
+                    <div id="card-content" class="admin-card hidden" style="border-top-color: #a78bfa;" data-tilt>
+                        <h4><i class="fa-solid fa-pen-to-square" style="color: #a78bfa;"></i> Website Content</h4>
+                        <p>Modify About Us, Our Journey, Leadership Messages, Vision, Core Values, Contact &amp; Official Credentials.</p>
+                        <button type="button" id="manage-content-btn" class="btn btn-primary"><i class="fa-solid fa-pen"></i> Edit Content</button>
+                    </div>
+
+                    <div id="card-announcements" class="admin-card hidden" style="border-top-color: var(--india-green);" data-tilt>
+                        <h4><i class="fa-solid fa-bullhorn" style="color: #34d399;"></i> Announcements</h4>
+                        <p>Publish and manage Notices, Upcoming Events, Official Orders, and Tenders with PDF attachments.</p>
+                        <button type="button" id="manage-notices-btn" class="btn btn-primary"><i class="fa-solid fa-upload"></i> Manage Notices</button>
+                    </div>
+
+                    <div id="card-media" class="admin-card hidden" style="border-top-color: #f472b6;" data-tilt>
+                        <h4><i class="fa-solid fa-images" style="color: #f472b6;"></i> Media &amp; Team</h4>
+                        <p>Update Our Team directory and drag-and-drop team profiles to arrange their exact display sequence.</p>
+                        <button type="button" id="manage-media-btn" class="btn btn-primary"><i class="fa-solid fa-users-gear"></i> Manage Team</button>
+                    </div>
+
+                    <div id="card-popup" class="admin-card hidden" style="border-top-color: #fb7185;" data-tilt>
+                        <h4><i class="fa-solid fa-window-restore" style="color: #fb7185;"></i> Popup Banner</h4>
+                        <p>Manage the homepage welcome popup banner and toggle it active or inactive.</p>
+                        <button type="button" id="manage-popup-btn" class="btn btn-primary"><i class="fa-solid fa-image"></i> Manage Popup</button>
+                    </div>
+
+                    <div id="card-members" class="admin-card hidden" style="border-top-color: #22d3ee;" data-tilt>
+                        <h4><i class="fa-solid fa-address-card" style="color: #22d3ee;"></i> Member Management</h4>
+                        <p>Review KYC applications, renew memberships, automate expiry alerts, and generate MNC-grade ID Cards.</p>
+                        <button type="button" id="manage-members-btn" class="btn btn-primary"><i class="fa-solid fa-id-card"></i> Manage Members</button>
+                    </div>
+
+                    <div id="card-my-profile" class="admin-card" style="border-top-color: #FFFFFF;" data-tilt>
+                        <h4><i class="fa-solid fa-id-badge" style="color: #7DD3FC;"></i> My Profile &amp; Security</h4>
+                        <p>Update your full name, gender, registered email, mobile number, profile photo, or change your login password.</p>
+                        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                            <button type="button" id="open-profile-card-btn" class="btn btn-outline btn-sm" style="flex:1;"><i class="fa-solid fa-user-pen"></i> Profile</button>
+                            <button type="button" id="open-resetpw-card-btn" class="btn btn-warning btn-sm" style="flex:1;"><i class="fa-solid fa-lock"></i> Password</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. MY PROFILE SCREEN (WITH GENDER AVATAR SELECTOR) -->
+            <div id="profile-screen" class="dashboard-container hidden">
+                <div class="dashboard-header">
+                    <div class="dashboard-header-left">
+                        <button type="button" class="sidebar-toggle-btn" aria-label="Toggle Menu"><i class="fa-solid fa-bars"></i></button>
+                        <h2><i class="fa-solid fa-id-badge text-primary"></i> My Officer Profile</h2>
+                    </div>
+                    <div class="dashboard-header-actions">
+                        <button type="button" class="btn btn-outline btn-sm nav-back-home"><i class="fa-solid fa-arrow-left"></i> Back</button>
+                    </div>
+                </div>
+
+                <div class="profile-hero-banner">
+                    <img id="profile-banner-avatar" class="profile-big-avatar" src="images/New Logo.png" alt="Officer Photo">
+                    <div>
+                        <h3 id="profile-banner-name" style="margin:0 0 4px 0; font-size:1.45rem;">Officer Name</h3>
+                        <div id="profile-banner-role" style="font-size:0.86rem; color:var(--saffron-bright); font-weight:800; text-transform:uppercase; letter-spacing:0.6px;">Role</div>
+                        <div id="profile-banner-meta" style="font-size:0.84rem; color:#CBD5E1; margin-top:6px;"></div>
+                    </div>
+                </div>
+
+                <form id="profile-update-form" class="form-panel">
+                    <h3 style="margin-top:0; margin-bottom:18px;">
+                        <i class="fa-solid fa-user-pen text-primary"></i> Update Personal Details
+                    </h3>
+                    <div class="responsive-form-grid">
+                        <div class="form-group">
+                            <label for="prof-name">Full Name *</label>
+                            <input type="text" id="prof-name" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="prof-gender">Gender</label>
+                            <select id="prof-gender" class="form-control">
+                                <option value="">-- Prefer Not to Specify (Neutral Avatar) --</option>
+                                <option value="Male">Male</option>
+                                <option value="Female">Female</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="prof-email">Registered Email Address *</label>
+                            <input type="email" id="prof-email" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="prof-mobile">Registered Mobile Number (Digits Only)</label>
+                            <input type="tel" id="prof-mobile" class="form-control strict-tel-input" inputmode="numeric" maxlength="15" placeholder="10-digit mobile number">
+                        </div>
+                        <div class="form-group">
+                            <label for="prof-photo">Update Profile Photo (Optional)</label>
+                            <input type="file" id="prof-photo" class="form-control" accept="image/*">
+                        </div>
+                    </div>
+                    <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+                        <button type="submit" id="save-profile-btn" class="btn btn-primary" style="width:auto;">
+                            <i class="fa-solid fa-floppy-disk"></i> Save Profile Changes
+                        </button>
+                        <button type="button" id="profile-goto-resetpw-btn" class="btn btn-outline" style="width:auto;">
+                            <i class="fa-solid fa-lock"></i> Go to Reset Password
+                        </button>
+                    </div>
+                    <div id="profile-status-msg" class="status-msg"></div>
+                </form>
+            </div>
+
+            <!-- 3. RESET PASSWORD SCREEN -->
+            <div id="reset-password-screen" class="dashboard-container hidden">
+                <div class="dashboard-header">
+                    <div class="dashboard-header-left">
+                        <button type="button" class="sidebar-toggle-btn" aria-label="Toggle Menu"><i class="fa-solid fa-bars"></i></button>
+                        <h2><i class="fa-solid fa-lock" style="color:var(--saffron-bright);"></i> Reset Account Password</h2>
+                    </div>
+                    <div class="dashboard-header-actions">
+                        <button type="button" class="btn btn-outline btn-sm nav-back-home"><i class="fa-solid fa-arrow-left"></i> Back</button>
+                    </div>
+                </div>
+
+                <div class="form-panel" style="max-width:640px; margin:0 auto;">
+                    <h3 style="margin-top:0; margin-bottom:6px;">Change Your Password</h3>
+                    <p style="font-size:0.86rem; color:var(--admin-text-light); margin-top:0; margin-bottom:20px;">
+                        Verify your current password and choose a strong new password (minimum 8 characters with letters and numbers).
+                    </p>
+
+                    <form id="reset-password-form">
+                        <div class="form-group">
+                            <label for="rp-current">Current Password *</label>
+                            <div class="otp-wrapper">
+                                <input type="password" id="rp-current" class="form-control" placeholder="Enter current password" required>
+                                <button type="button" class="toggle-visibility-btn rp-eye-btn" data-target="rp-current"><i class="fa-solid fa-eye-slash"></i></button>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="rp-new">New Password *</label>
+                            <div class="otp-wrapper">
+                                <input type="password" id="rp-new" class="form-control" placeholder="Enter new strong password" required>
+                                <button type="button" class="toggle-visibility-btn rp-eye-btn" data-target="rp-new"><i class="fa-solid fa-eye-slash"></i></button>
+                            </div>
+                            <div class="pw-strength-track"><div id="rp-strength-fill" class="pw-strength-fill"></div></div>
+                            <small id="rp-strength-text" style="display:block; margin-top:4px; font-weight:700; color:var(--admin-text-light);"></small>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="rp-confirm">Confirm New Password *</label>
+                            <div class="otp-wrapper">
+                                <input type="password" id="rp-confirm" class="form-control" placeholder="Re-enter new password" required>
+                                <button type="button" class="toggle-visibility-btn rp-eye-btn" data-target="rp-confirm"><i class="fa-solid fa-eye-slash"></i></button>
+                            </div>
+                        </div>
+
+                        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; justify-content:space-between; margin-top:18px;">
+                            <button type="submit" id="rp-submit-btn" class="btn btn-primary" style="width:auto;">
+                                <i class="fa-solid fa-shield-halved"></i> Update Password
+                            </button>
+                            <button type="button" id="rp-forgot-inline-btn" class="btn btn-outline btn-sm">
+                                <i class="fa-solid fa-key"></i> Forgot Current Password?
+                            </button>
+                        </div>
+                        <div id="rp-status-msg" class="status-msg"></div>
+                    </form>
+
+                    <!-- Inline Forgot Password Option inside Reset Password Screen -->
+                    <div id="rp-inline-forgot-box" class="hidden" style="margin-top:22px; padding-top:20px; border-top:1.5px dashed rgba(255,255,255,0.16);">
+                        <h4 style="margin:0 0 8px 0;"><i class="fa-solid fa-envelope-circle-check text-primary"></i> Recover via Registered Email OTP</h4>
+                        <p style="font-size:0.84rem; color:var(--admin-text-light); margin:0 0 14px 0;">
+                            Complete the CAPTCHA to receive a 6-digit reset code at your registered email address.
+                        </p>
+                        <div class="form-group">
+                            <div class="captcha-box">
+                                <img id="rp-forgot-captcha-img" class="captcha-img" src="" alt="CAPTCHA">
+                                <button type="button" id="rp-refresh-captcha-btn" class="btn btn-outline btn-sm"><i class="fa-solid fa-rotate-right"></i> Refresh</button>
+                            </div>
+                            <input type="text" id="rp-forgot-captcha-input" class="form-control" placeholder="Enter CAPTCHA characters">
+                        </div>
+                        <button type="button" id="rp-send-otp-btn" class="btn btn-warning btn-sm">
+                            <i class="fa-solid fa-paper-plane"></i> Send Reset OTP to My Email
+                        </button>
+
+                        <div id="rp-otp-confirm-area" class="hidden" style="margin-top:16px;">
+                            <div class="responsive-form-grid">
+                                <div class="form-group">
+                                    <label for="rp-otp-input">6-Digit OTP</label>
+                                    <input type="tel" id="rp-otp-input" class="form-control strict-tel-input" maxlength="6" placeholder="OTP Code">
+                                </div>
+                                <div class="form-group">
+                                    <label for="rp-otp-new-pw">New Password</label>
+                                    <input type="password" id="rp-otp-new-pw" class="form-control" placeholder="New password">
+                                </div>
+                                <div class="form-group">
+                                    <label for="rp-otp-confirm-pw">Confirm Password</label>
+                                    <input type="password" id="rp-otp-confirm-pw" class="form-control" placeholder="Confirm password">
+                                </div>
+                            </div>
+                            <button type="button" id="rp-otp-confirm-btn" class="btn btn-success btn-sm">
+                                <i class="fa-solid fa-check-double"></i> Confirm OTP &amp; Reset Password
+                            </button>
+                        </div>
+                        <div id="rp-forgot-status" class="status-msg"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. ACTIVITY LOG SCREEN -->
+            <div id="activity-screen" class="dashboard-container hidden">
+                <div class="dashboard-header">
+                    <div class="dashboard-header-left">
+                        <button type="button" class="sidebar-toggle-btn" aria-label="Toggle Menu"><i class="fa-solid fa-bars"></i></button>
+                        <h2><i class="fa-solid fa-chart-line" style="color: #fbbf24;"></i> System Activity Log</h2>
+                    </div>
+                    <div class="dashboard-header-actions">
+                        <button type="button" id="delete-selected-activity-btn" class="btn btn-danger btn-sm hidden"><i class="fa-solid fa-trash"></i> Delete Selected</button>
+                        <button type="button" id="clear-activity-btn" class="btn btn-outline btn-sm" style="color:#FDA4AF; border-color:rgba(244,63,94,0.5);"><i class="fa-solid fa-triangle-exclamation"></i> Clear History</button>
+                        <button type="button" class="btn btn-outline btn-sm nav-back-home"><i class="fa-solid fa-arrow-left"></i> Back</button>
+                    </div>
+                </div>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th style="width: 40px; text-align: center;"><input type="checkbox" id="select-all-logs"></th>
+                                <th>Date &amp; Time</th>
+                                <th>Officer</th>
+                                <th>Action</th>
+                                <th>Details</th>
+                            </tr>
+                        </thead>
+                        <tbody id="activity-table-body"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 5. MANAGE TEAM ACCESS SCREEN (WITH GENDER AVATAR SELECTOR) -->
+            <div id="access-screen" class="dashboard-container hidden">
+                <div class="dashboard-header">
+                    <div class="dashboard-header-left">
+                        <button type="button" class="sidebar-toggle-btn" aria-label="Toggle Menu"><i class="fa-solid fa-bars"></i></button>
+                        <h2><i class="fa-solid fa-user-shield text-navy"></i> Manage Team Access</h2>
+                    </div>
+                    <div class="dashboard-header-actions">
+                        <a href="office/governance.html" id="access-role-templates-link" class="btn btn-outline btn-sm hidden"><i class="fa-solid fa-scale-balanced"></i> Role Templates</a>
+                        <button type="button" class="btn btn-outline btn-sm nav-back-home"><i class="fa-solid fa-arrow-left"></i> Back</button>
+                    </div>
+                </div>
+
+                <form id="add-user-form" class="form-panel">
+                    <h3 id="access-form-title" style="margin-top: 0; margin-bottom: 18px;">Authorize New Officer</h3>
+                    <input type="hidden" id="edit-target-user-id">
+
+                    <div class="responsive-form-grid">
+                        <div class="form-group">
+                            <label for="new-user-name">Full Name *</label>
+                            <input type="text" id="new-user-name" class="form-control" placeholder="e.g., Debjit Mondal" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="new-user-gender">Gender</label>
+                            <select id="new-user-gender" class="form-control">
+                                <option value="">-- Neutral / Unspecified --</option>
+                                <option value="Male">Male</option>
+                                <option value="Female">Female</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="new-user-email">Registered Email *</label>
+                            <input type="email" id="new-user-email" class="form-control" placeholder="officer@nhf.org.in" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="new-user-mobile">Registered Mobile (Digits Only)</label>
+                            <input type="tel" id="new-user-mobile" class="form-control strict-tel-input" inputmode="numeric" maxlength="15" placeholder="10-digit mobile for login">
+                        </div>
+                        <div class="form-group">
+                            <label for="new-user-password" id="new-user-password-label">Initial Password *</label>
+                            <div class="otp-wrapper">
+                                <input type="password" id="new-user-password" class="form-control" placeholder="Min 8 chars (letter + number)" required>
+                                <button type="button" id="toggle-newpw-btn" class="toggle-visibility-btn"><i class="fa-solid fa-eye-slash" id="toggle-newpw-icon"></i></button>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="new-user-role">Role / Designation *</label>
+                            <select id="new-user-role" class="form-control" required>
+                                <option value="" disabled selected>-- Select Role --</option>
+                                <option value="co-founder">Co-Founder</option>
+                                <option value="treasurer">Treasurer</option>
+                                <option value="secretary">Secretary</option>
+                                <option value="ceo">CEO</option>
+                                <option value="it-head">IT-Head</option>
+                                <option value="custom">Custom Role</option>
+                            </select>
+                        </div>
+                        <div class="form-group hidden" id="custom-role-group">
+                            <label for="custom-role-input">Custom Role Name *</label>
+                            <input type="text" id="custom-role-input" class="form-control" placeholder="Type custom role name">
+                        </div>
+                        <div class="form-group">
+                            <label for="new-user-photo">Officer Profile Photo (Preset / Edit)</label>
+                            <input type="file" id="new-user-photo" class="form-control" accept="image/*">
+                        </div>
+                    </div>
+
+                    <div class="form-group" id="access-permissions-group">
+                        <label>Portal &amp; Administrative Permissions:</label>
+                        <div style="display: flex; gap: 14px; flex-wrap: wrap;">
+                            <label style="font-weight: 600;"><input type="checkbox" id="perm-content"> Website Content</label>
+                            <label style="font-weight: 600;"><input type="checkbox" id="perm-announcements"> Announcements</label>
+                            <label style="font-weight: 600;"><input type="checkbox" id="perm-media"> Media &amp; Team</label>
+                            <label style="font-weight: 600;"><input type="checkbox" id="perm-popup"> Popup Banner</label>
+                            <label style="font-weight: 600;"><input type="checkbox" id="perm-members"> Member Management</label>
+                            <label style="font-weight: 700; color:var(--saffron-bright);"><input type="checkbox" id="perm-activity"> System Activity Log</label>
+                            <label style="font-weight: 700; color:var(--chakra-blue);"><input type="checkbox" id="perm-access"> Manage Team Access</label>
+                            <label id="perm-governance-wrap" style="font-weight: 700; color:#c084fc;"><input type="checkbox" id="perm-governance"> Governance &amp; Policies</label>
+                            <label style="font-weight: 700; color:#34d399;"><input type="checkbox" id="perm-digital-office"> Digital Office &amp; ERP</label>
+                        </div>
+
+                        <div id="erp-perm-box" class="erp-perm-box hidden">
+                            <div class="erp-perm-box-header">
+                                <div>
+                                    <strong style="font-size:0.9rem; color:#FFFFFF;"><i class="fa-solid fa-building-shield" style="color:#34d399;"></i> Digital Office &amp; Finance ERP Permissions</strong>
+                                    <div style="font-size:0.78rem; color:#94A3B8;">Leave on <em>Use Role Template</em> to inherit Layer 1 boundary, or override per officer.</div>
+                                </div>
+                                <button type="button" id="apply-role-template-btn" class="btn btn-outline btn-sm">
+                                    <i class="fa-solid fa-wand-magic-sparkles"></i> Apply Role Template
+                                </button>
+                            </div>
+                            <div class="erp-perm-grid">
+                                <div class="erp-perm-item"><label for="perm-erp-mis">Executive MIS</label><select id="perm-erp-mis" class="form-control"><option value="inherit">Use Role Template</option><option value="none">None</option><option value="view">View Only</option><option value="manage">Draft / Manage</option><option value="verify">Verify</option><option value="approve">Approve / Full</option></select></div>
+                                <div class="erp-perm-item"><label for="perm-erp-treasurer">Treasurer &amp; Vouchers</label><select id="perm-erp-treasurer" class="form-control"><option value="inherit">Use Role Template</option><option value="none">None</option><option value="view">View Only</option><option value="manage">Draft / Manage</option><option value="verify">Verify</option><option value="approve">Approve / Full</option></select></div>
+                                <div class="erp-perm-item"><label for="perm-erp-ledger">General Ledger</label><select id="perm-erp-ledger" class="form-control"><option value="inherit">Use Role Template</option><option value="none">None</option><option value="view">View Only</option><option value="manage">Draft / Manage</option><option value="verify">Verify</option><option value="approve">Approve / Full</option></select></div>
+                                <div class="erp-perm-item"><label for="perm-erp-passbooks">Passbooks &amp; BRS</label><select id="perm-erp-passbooks" class="form-control"><option value="inherit">Use Role Template</option><option value="none">None</option><option value="view">View Only</option><option value="manage">Draft / Manage</option><option value="verify">Verify</option><option value="approve">Approve / Full</option></select></div>
+                                <div class="erp-perm-item"><label for="perm-erp-office_docs">Office Vault &amp; Books</label><select id="perm-erp-office_docs" class="form-control"><option value="inherit">Use Role Template</option><option value="none">None</option><option value="view">View Only</option><option value="manage">Draft / Manage</option><option value="verify">Verify</option><option value="approve">Approve / Full</option></select></div>
+                                <div class="erp-perm-item"><label for="perm-erp-datasheets">Data Sheets</label><select id="perm-erp-datasheets" class="form-control"><option value="inherit">Use Role Template</option><option value="none">None</option><option value="view">View Only</option><option value="manage">Draft / Manage</option><option value="verify">Verify</option><option value="approve">Approve / Full</option></select></div>
+                                <div class="erp-perm-item"><label for="perm-erp-annual_reports">Annual Reports</label><select id="perm-erp-annual_reports" class="form-control"><option value="inherit">Use Role Template</option><option value="none">None</option><option value="view">View Only</option><option value="manage">Draft / Manage</option><option value="verify">Verify</option><option value="approve">Approve / Full</option></select></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                        <button type="submit" id="save-user-btn" class="btn btn-success" style="width:auto;">
+                            <i class="fa-solid fa-user-plus"></i> Save Officer
+                        </button>
+                        <button type="button" id="cancel-user-edit-btn" class="btn btn-outline hidden" style="width:auto;">
+                            <i class="fa-solid fa-xmark"></i> Cancel Edit
+                        </button>
+                    </div>
+                </form>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Officer &amp; Photo</th>
+                                <th>Login Credentials (Email / Mobile)</th>
+                                <th>Permissions</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="user-table-body"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 6. WEBSITE CONTENT SCREEN -->
+            <div id="content-screen" class="dashboard-container hidden">
+                <div class="dashboard-header">
+                    <div class="dashboard-header-left">
+                        <button type="button" class="sidebar-toggle-btn" aria-label="Toggle Menu"><i class="fa-solid fa-bars"></i></button>
+                        <h2><i class="fa-solid fa-pen-to-square" style="color: #a78bfa;"></i> Website Content</h2>
+                    </div>
+                    <div class="dashboard-header-actions">
+                        <button type="button" class="btn btn-outline btn-sm nav-back-home"><i class="fa-solid fa-arrow-left"></i> Back</button>
+                    </div>
+                </div>
+                <form id="content-form" class="form-panel">
+                    <div class="form-group">
+                        <label for="content-section">Select Section to Edit</label>
+                        <select id="content-section" class="form-control" required>
+                            <option value="" disabled selected>-- Select a page section --</option>
+                            <option value="about_us">About Us (Main text)</option>
+                            <option value="our_journey">Our Journey</option>
+                            <option value="vision">Vision</option>
+                            <option value="mission">Mission</option>
+                            <option value="core_values">Core Values</option>
+                            <option value="founder_msg">Founder's Message</option>
+                            <option value="cofounder_msg">Co-Founder's Message</option>
+                            <option value="contact_subtitle">Contact Us - Subtitle Text</option>
+                            <option value="contact_headquarter">Contact Us - Headquarter Details</option>
+                            <option value="contact_email">Contact Us - Email Support</option>
+                            <option value="contact_phone">Contact Us - Direct Line Numbers</option>
+                            <option value="cred_org_name">Credentials - Organization Name</option>
+                            <option value="cred_reg_office">Credentials - Registered Office</option>
+                            <option value="cred_year_est">Credentials - Year of Establishment</option>
+                            <option value="cred_year_reg">Credentials - Year of Registration</option>
+                            <option value="cred_reg_num">Credentials - Registration Number</option>
+                            <option value="cred_ngo_darpan">Credentials - NGO Darpan Unique ID</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="section-content">Content</label>
+                        <textarea id="section-content" class="form-control" rows="10" required></textarea>
+                    </div>
+                    <button type="submit" id="save-content-btn" class="btn btn-primary" style="width:auto;">
+                        <i class="fa-solid fa-floppy-disk"></i> Save Changes
+                    </button>
+                    <div id="content-status" class="status-msg"></div>
+                </form>
+            </div>
+
+            <!-- 7. ANNOUNCEMENTS SCREEN -->
+            <div id="announcements-screen" class="dashboard-container hidden">
+                <div class="dashboard-header">
+                    <div class="dashboard-header-left">
+                        <button type="button" class="sidebar-toggle-btn" aria-label="Toggle Menu"><i class="fa-solid fa-bars"></i></button>
+                        <h2><i class="fa-solid fa-bullhorn" style="color: #34d399;"></i> Announcements</h2>
+                    </div>
+                    <div class="dashboard-header-actions">
+                        <button type="button" class="btn btn-outline btn-sm nav-back-home"><i class="fa-solid fa-arrow-left"></i> Back</button>
+                    </div>
+                </div>
+                <form id="announcement-form" class="form-panel">
+                    <div class="form-group">
+                        <label for="notice-category">Category</label>
+                        <select id="notice-category" class="form-control" required>
+                            <option value="" disabled selected>-- Select Category --</option>
+                            <option value="Notice">Notice</option>
+                            <option value="Event">Event</option>
+                            <option value="Order">Order</option>
+                            <option value="Tender">Tender</option>
+                        </select>
+                    </div>
+                    <div class="form-group"><label for="notice-title">Title</label><input type="text" id="notice-title" class="form-control" required></div>
+                    <div class="form-group"><label for="notice-content">Content</label><textarea id="notice-content" class="form-control" rows="4"></textarea></div>
+                    <div class="form-group" id="pdf-upload-group">
+                        <label for="notice-pdf">Upload Official PDF (Optional)</label>
+                        <input type="file" id="notice-pdf" class="form-control" accept="application/pdf">
+                    </div>
+                    <button type="submit" id="post-notice-btn" class="btn btn-primary" style="width:auto;">
+                        <i class="fa-solid fa-paper-plane"></i> Publish
+                    </button>
+                    <div id="notice-status" class="status-msg"></div>
+                </form>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead><tr><th>Category</th><th>Title</th><th>Action</th></tr></thead>
+                        <tbody id="announcement-table-body"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 8. MEDIA & TEAM MANAGER (DRAG-AND-DROP REORDER + SEQUENCE-LOCKED EDIT) -->
+            <div id="media-screen" class="dashboard-container hidden">
+                <div class="dashboard-header">
+                    <div class="dashboard-header-left">
+                        <button type="button" class="sidebar-toggle-btn" aria-label="Toggle Menu"><i class="fa-solid fa-bars"></i></button>
+                        <h2><i class="fa-solid fa-images" style="color: #f472b6;"></i> Media &amp; Team</h2>
+                    </div>
+                    <div class="dashboard-header-actions">
+                        <button type="button" class="btn btn-outline btn-sm nav-back-home"><i class="fa-solid fa-arrow-left"></i> Back</button>
+                    </div>
+                </div>
+
+                <form id="team-form" class="form-panel">
+                    <h3 id="team-form-title" style="margin-top: 0; margin-bottom: 18px;">Add Team Member</h3>
+                    <div class="responsive-form-grid">
+                        <div class="form-group"><label for="team-name">Name *</label><input type="text" id="team-name" class="form-control" required></div>
+                        <div class="form-group"><label for="team-designation">Designation *</label><input type="text" id="team-designation" class="form-control" required></div>
+                    </div>
+                    <div class="form-group">
+                        <label id="team-photo-label" for="team-photo">Profile Photo *</label>
+                        <div id="team-current-photo-preview" class="team-edit-photo-preview hidden">
+                            <img id="team-current-photo-img" src="" alt="Current team photo">
+                            <div>
+                                <div style="font-weight: 800; font-size: 0.9rem; color: #FFFFFF;">Current Profile Photo (Position Locked)</div>
+                                <small style="color: var(--admin-text-light); display: block; margin-top: 2px;">
+                                    Editing keeps this member at their exact sequence position. Leave file empty to keep this photo.
+                                </small>
+                            </div>
+                        </div>
+                        <input type="file" id="team-photo" class="form-control" accept="image/*" required>
+                    </div>
+                    <button type="submit" id="save-team-btn" class="btn btn-success" style="width:auto;">
+                        <i class="fa-solid fa-upload"></i> Upload
+                    </button>
+                    <div id="team-status" class="status-msg"></div>
+                </form>
+
+                <div class="auto-expiry-banner">
+                    <div>
+                        <i class="fa-solid fa-grip-vertical text-primary"></i>
+                        <strong>Drag &amp; Drop Sequence Enabled:</strong> Drag any row using the grip handle to rearrange team profiles. Your new order saves automatically to the live website.
+                    </div>
+                    <span id="team-order-status" style="font-weight:800; color:#34d399;"></span>
+                </div>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th style="width:92px;">Order</th>
+                                <th>Photo</th>
+                                <th>Name</th>
+                                <th>Designation</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="team-table-body"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 9. POPUP BANNER SCREEN -->
+            <div id="popup-screen" class="dashboard-container hidden">
+                <div class="dashboard-header">
+                    <div class="dashboard-header-left">
+                        <button type="button" class="sidebar-toggle-btn" aria-label="Toggle Menu"><i class="fa-solid fa-bars"></i></button>
+                        <h2><i class="fa-solid fa-window-restore" style="color: #fb7185;"></i> Popup Banner</h2>
+                    </div>
+                    <div class="dashboard-header-actions">
+                        <button type="button" class="btn btn-outline btn-sm nav-back-home"><i class="fa-solid fa-arrow-left"></i> Back</button>
+                    </div>
+                </div>
+                <form id="popup-form" class="form-panel">
+                    <div class="form-group">
+                        <label for="popup-status">Banner Status</label>
+                        <select id="popup-status" class="form-control" required>
+                            <option value="inactive">Inactive (Hidden from website)</option>
+                            <option value="active">Active (Appears on every visit, reload &amp; Home/Logo click)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="popup-image-file">Upload Banner Image</label>
+                        <input type="file" id="popup-image-file" class="form-control" accept="image/*">
+                        <small style="color:var(--admin-text-light); display:block; margin-top:5px;">Leave empty to keep current banner image.</small>
+                    </div>
+                    <div class="form-group" id="current-popup-preview-container" style="display:none; margin-top:18px;">
+                        <label>Currently Active Banner:</label><br>
+                        <img id="current-popup-img" src="" style="max-height:250px; border-radius:12px; border:2px solid var(--admin-border-strong); margin-top:8px;">
+                    </div>
+                    <button type="submit" id="save-popup-btn" class="btn btn-primary" style="width:auto; margin-top:10px;">
+                        <i class="fa-solid fa-floppy-disk"></i> Save Settings
+                    </button>
+                    <div id="popup-status-msg" class="status-msg"></div>
+                </form>
+            </div>
+
+            <!-- 10. MEMBER MANAGEMENT & MNC ID CARD STUDIO SCREEN -->
+            <div id="member-mgmt-screen" class="dashboard-container hidden">
+                <div class="dashboard-header">
+                    <div class="dashboard-header-left">
+                        <button type="button" class="sidebar-toggle-btn" aria-label="Toggle Menu"><i class="fa-solid fa-bars"></i></button>
+                        <h2><i class="fa-solid fa-address-card" style="color:#22d3ee;"></i> Member Management</h2>
+                    </div>
+                    <div class="dashboard-header-actions">
+                        <button type="button" class="btn btn-outline btn-sm nav-back-home"><i class="fa-solid fa-arrow-left"></i> Back</button>
+                    </div>
+                </div>
+
+                <div class="member-subtabs">
+                    <button type="button" class="member-subtab-btn active" data-target="applications-panel"><i class="fa-solid fa-file-signature"></i> Applications</button>
+                    <button type="button" class="member-subtab-btn" data-target="directory-panel"><i class="fa-solid fa-users"></i> Member Directory</button>
+                    <button type="button" class="member-subtab-btn" data-target="idcard-panel"><i class="fa-solid fa-id-card"></i> MNC ID Card Studio</button>
+                </div>
+
+                <!-- 10A. Applications -->
+                <div id="applications-panel" class="member-subtab-panel">
+                    <h4 class="dash-section-title">Applications Overview</h4>
+                    <div class="admin-stats-grid">
+                        <div class="admin-card" style="padding:18px; border-top-color:var(--chakra-blue);"><h4><i class="fa-solid fa-file-signature text-navy"></i> Total Apps</h4><p id="dash-app-total" style="font-size:1.55rem; font-weight:900; color:#FFFFFF; margin:0;">0</p></div>
+                        <div class="admin-card" style="padding:18px; border-top-color:var(--saffron);"><h4><i class="fa-solid fa-clock text-primary"></i> Pending</h4><p id="dash-app-pending" style="font-size:1.55rem; font-weight:900; color:#FFFFFF; margin:0;">0</p></div>
+                        <div class="admin-card" style="padding:18px; border-top-color:var(--india-green);"><h4><i class="fa-solid fa-check" style="color:#34d399;"></i> Approved</h4><p id="dash-app-approved" style="font-size:1.55rem; font-weight:900; color:#FFFFFF; margin:0;">0</p></div>
+                        <div class="admin-card" style="padding:18px; border-top-color:var(--admin-danger);"><h4><i class="fa-solid fa-xmark" style="color:#FDA4AF;"></i> Rejected</h4><p id="dash-app-rejected" style="font-size:1.55rem; font-weight:900; color:#FFFFFF; margin:0;">0</p></div>
+                    </div>
+
+                    <div class="form-panel toolbar-panel">
+                        <div class="toolbar-filters">
+                            <div class="form-group toolbar-search-group">
+                                <label for="app-search-input">Search Applications</label>
+                                <div class="search-input-wrap">
+                                    <i class="fa-solid fa-magnifying-glass"></i>
+                                    <input type="text" id="app-search-input" class="form-control" placeholder="Ref No., Name, Phone, Aadhaar, EPIC...">
+                                </div>
+                            </div>
+                            <div class="form-group toolbar-select-group">
+                                <label for="app-status-filter">Status</label>
+                                <select id="app-status-filter" class="form-control">
+                                    <option value="pending" selected>Pending</option>
+                                    <option value="approved">Approved</option>
+                                    <option value="rejected">Rejected</option>
+                                    <option value="all">All</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="toolbar-actions">
+                            <button type="button" id="delete-selected-apps-btn" class="btn btn-danger btn-sm hidden"><i class="fa-solid fa-trash-can"></i> Delete Selected</button>
+                            <button type="button" id="clear-all-apps-btn" class="btn btn-outline btn-sm" style="color:#FDA4AF; border-color:rgba(244,63,94,0.5);"><i class="fa-solid fa-triangle-exclamation"></i> Clear View</button>
+                        </div>
+                    </div>
+
+                    <div class="table-wrapper">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th style="width:40px; text-align:center;"><input type="checkbox" id="bulk-app-delete"></th>
+                                    <th>Reference No.</th>
+                                    <th>Name</th>
+                                    <th>Phone</th>
+                                    <th>Category</th>
+                                    <th>Status</th>
+                                    <th>Submitted</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="applications-table-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 10B. Member Directory -->
+                <div id="directory-panel" class="member-subtab-panel hidden">
+                    <div class="auto-expiry-banner">
+                        <div>
+                            <i class="fa-solid fa-envelope-circle-check" style="color:#34d399;"></i>
+                            <strong>Python SMTP Auto-Expiry &amp; Alerts Active:</strong> Expired memberships sync automatically and send email reminders via official SMTP.
+                            <span id="expiry-sync-status" style="margin-left:6px; font-weight:800; color:var(--saffron-bright);"></span>
+                        </div>
+                        <button type="button" id="sync-expiry-alerts-btn" class="btn btn-success btn-sm">
+                            <i class="fa-solid fa-arrows-rotate"></i> Check Expiry &amp; Send Alerts
+                        </button>
+                    </div>
+
+                    <h4 class="dash-section-title">Status Overview</h4>
+                    <div class="admin-stats-grid">
+                        <div class="admin-card" style="padding:18px; border-top-color:var(--chakra-blue);"><h4><i class="fa-solid fa-users text-navy"></i> Total</h4><p id="dash-member-total" style="font-size:1.55rem; font-weight:900; color:#FFFFFF; margin:0;">0</p></div>
+                        <div class="admin-card" style="padding:18px; border-top-color:var(--india-green);"><h4><i class="fa-solid fa-user-check" style="color:#34d399;"></i> Active</h4><p id="dash-member-active" style="font-size:1.55rem; font-weight:900; color:#FFFFFF; margin:0;">0</p></div>
+                        <div class="admin-card" style="padding:18px; border-top-color:var(--saffron);"><h4><i class="fa-solid fa-hourglass-half text-primary"></i> Expiring Soon</h4><p id="dash-member-expiring" style="font-size:1.55rem; font-weight:900; color:#FFFFFF; margin:0;">0</p></div>
+                        <div class="admin-card" style="padding:18px; border-top-color:#94a3b8;"><h4><i class="fa-solid fa-user-clock" style="color:#cbd5e1;"></i> Expired</h4><p id="dash-member-expired" style="font-size:1.55rem; font-weight:900; color:#FFFFFF; margin:0;">0</p></div>
+                        <div class="admin-card" style="padding:18px; border-top-color:var(--admin-danger);"><h4><i class="fa-solid fa-user-xmark" style="color:#FDA4AF;"></i> Revoked</h4><p id="dash-member-revoked" style="font-size:1.55rem; font-weight:900; color:#FFFFFF; margin:0;">0</p></div>
+                    </div>
+
+                    <h4 class="dash-section-title">Category Overview</h4>
+                    <div id="dash-category-container" class="admin-stats-grid" style="margin-bottom:24px;"></div>
+
+                    <div class="form-panel toolbar-panel">
+                        <div class="toolbar-filters">
+                            <div class="form-group toolbar-search-group">
+                                <label for="admin-member-search-input">Search Directory</label>
+                                <div class="search-input-wrap">
+                                    <i class="fa-solid fa-magnifying-glass"></i>
+                                    <input type="text" id="admin-member-search-input" class="form-control" placeholder="Member ID, Name, Phone...">
+                                </div>
+                            </div>
+                            <div class="form-group toolbar-select-group">
+                                <label for="admin-directory-category-filter">Category</label>
+                                <select id="admin-directory-category-filter" class="form-control"><option value="all">All Categories</option></select>
+                            </div>
+                            <div class="form-group toolbar-select-group">
+                                <label for="admin-directory-status-filter">Status</label>
+                                <select id="admin-directory-status-filter" class="form-control">
+                                    <option value="all">All Statuses</option>
+                                    <option value="active">Active</option>
+                                    <option value="expiring">Expiring Soon (&le;7d)</option>
+                                    <option value="expired">Expired</option>
+                                    <option value="revoked">Revoked</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="toolbar-actions">
+                            <button type="button" id="delete-selected-members-btn" class="btn btn-danger btn-sm hidden"><i class="fa-solid fa-trash-can"></i> Delete Selected</button>
+                            <button type="button" id="clear-all-members-btn" class="btn btn-outline btn-sm" style="color:#FDA4AF; border-color:rgba(244,63,94,0.5);"><i class="fa-solid fa-triangle-exclamation"></i> Clear View</button>
+                            <button type="button" id="export-excel-btn" class="btn btn-success btn-sm"><i class="fa-solid fa-file-excel"></i> Excel</button>
+                            <button type="button" id="export-csv-btn" class="btn btn-outline btn-sm"><i class="fa-solid fa-file-csv"></i> CSV</button>
+                        </div>
+                    </div>
+
+                    <div class="table-wrapper">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th style="width:40px; text-align:center;"><input type="checkbox" id="bulk-member-delete"></th>
+                                    <th>Member ID</th>
+                                    <th>Name</th>
+                                    <th>Category</th>
+                                    <th>Role</th>
+                                    <th>Expiry</th>
+                                    <th>Status</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-members-table-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 10C. MNC-Grade ID Card Studio -->
+                <div id="idcard-panel" class="member-subtab-panel hidden">
+                    <div class="form-panel">
+                        <div class="responsive-form-grid">
+                            <div class="form-group" style="margin:0;">
+                                <label for="idcard-search-input">Search &amp; Select Active Member</label>
+                                <div class="search-input-wrap" style="margin-bottom:8px;">
+                                    <i class="fa-solid fa-magnifying-glass"></i>
+                                    <input type="text" id="idcard-search-input" class="form-control" placeholder="Search ID, Name, Phone...">
+                                </div>
+                                <select id="idcard-member-select" class="form-control">
+                                    <option value="" disabled selected>-- Select a Member --</option>
+                                </select>
+                            </div>
+                            <div class="form-group" style="margin:0;">
+                                <label for="idcard-signing-authority-select">Signing Authority</label>
+                                <div class="authority-select-row">
+                                    <select id="idcard-signing-authority-select" class="form-control"></select>
+                                    <button type="button" id="idcard-save-authority-btn" class="btn btn-outline" style="width:auto;" title="Save Signing Authority">
+                                        <i class="fa-solid fa-floppy-disk"></i>
+                                    </button>
+                                </div>
+                                <small style="display:block; margin-top:6px; color:var(--admin-text-light);">
+                                    Downloading, updating, or emailing automatically replaces the stored Supabase PDF at the exact same URL.
+                                </small>
+                            </div>
+                        </div>
+
+                        <div class="responsive-form-grid" style="margin-top:12px; margin-bottom:0;">
+                            <div class="form-group" style="margin:0;">
+                                <label for="idcard-photo-upload">Update Member Photo (Optional)</label>
+                                <div class="idcard-photo-row">
+                                    <img id="idcard-current-photo" src="images/New Logo.png" style="width:46px; height:46px; border-radius:50%; object-fit:cover; border:2px solid var(--saffron); flex-shrink:0;" alt="Current photo">
+                                    <input type="file" id="idcard-photo-upload" class="form-control" accept="image/*">
+                                    <button type="button" id="idcard-photo-upload-btn" class="btn btn-outline" style="width:auto;">
+                                        <i class="fa-solid fa-upload"></i> Upload
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="idcard-preview-row">
+                        <div id="idcard-front-face" class="id-card-face id-card-front">
+                            <p class="idcard-placeholder">Select an active member to preview their MNC-grade CR80 ID Card.</p>
+                        </div>
+                        <div id="idcard-back-face" class="id-card-face id-card-back"></div>
+                    </div>
+
+                    <div id="idcard-action-bar" class="idcard-action-bar hidden">
+                        <button type="button" id="idcard-view-btn" class="btn btn-outline" style="width:auto;"><i class="fa-solid fa-eye"></i> Lightbox</button>
+                        <button type="button" id="idcard-print-btn" class="btn btn-primary" style="width:auto;"><i class="fa-solid fa-print"></i> Print CR80</button>
+                        <button type="button" id="idcard-save-image-btn" class="btn btn-success" style="width:auto;"><i class="fa-solid fa-image"></i> Save PNG</button>
+                        <button type="button" id="idcard-download-pdf-btn" class="btn btn-outline" style="width:auto;"><i class="fa-solid fa-file-pdf"></i> Download &amp; Sync PDF</button>
+                        <button type="button" id="idcard-email-pdf-btn" class="btn btn-warning" style="width:auto;"><i class="fa-solid fa-envelope"></i> Email ID Card PDF</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ID CARD LIGHTBOX MODAL -->
+    <div id="idcard-view-modal" class="mm-modal-overlay hidden">
+        <div class="mm-modal-box mm-modal-box-sm">
+            <div class="mm-modal-header">
+                <h3><i class="fa-solid fa-id-card text-primary"></i> MNC ID Card Preview</h3>
+                <button type="button" id="close-idcard-view-modal" class="mm-modal-close"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div id="idcard-view-modal-body" class="idcard-view-modal-body"></div>
+        </div>
+    </div>
+
+    <!-- APPLICATION REVIEW / EDIT / APPROVAL MODAL -->
+    <div id="application-detail-modal" class="mm-modal-overlay hidden">
+        <div class="mm-modal-box">
+            <div class="mm-modal-header">
+                <h3><i class="fa-solid fa-file-signature text-primary"></i> Application Review</h3>
+                <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                    <button type="button" id="edit-app-btn" class="btn btn-outline btn-sm"><i class="fa-solid fa-pen"></i> Edit</button>
+                    <button type="button" id="print-app-btn" class="btn btn-outline btn-sm"><i class="fa-solid fa-print"></i> Print</button>
+                    <button type="button" id="download-app-pdf-btn" class="btn btn-outline btn-sm"><i class="fa-solid fa-file-pdf"></i> PDF</button>
+                    <button type="button" id="close-app-detail-modal" class="mm-modal-close"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+            </div>
+
+            <div id="application-detail-content"></div>
+
+            <form id="edit-application-form" class="hidden form-panel" style="margin-top:18px; padding:18px;">
+                <h4 style="margin:0 0 14px 0;"><i class="fa-solid fa-pen-to-square text-primary"></i> Edit Application Details</h4>
+                <div class="responsive-form-grid">
+                    <div class="form-group" style="grid-column:1 / -1;">
+                        <label>Update Profile Photo (Optional)</label>
+                        <div class="idcard-photo-row">
+                            <img id="edit-app-current-photo" src="" style="width:42px; height:42px; border-radius:50%; object-fit:cover; border:1px solid var(--admin-border-strong);">
+                            <input type="file" id="edit-app-photo" class="form-control" accept="image/*">
+                        </div>
+                    </div>
+                    <div class="form-group" style="grid-column:1 / -1;">
+                        <label>Update ID Document (Optional)</label>
+                        <div class="idcard-photo-row">
+                            <span id="edit-app-current-doc" style="font-size:0.86rem;"></span>
+                            <input type="file" id="edit-app-id-doc" class="form-control" accept="image/*,application/pdf">
+                        </div>
+                    </div>
+                    <div class="form-group"><label>Full Name</label><input type="text" id="edit-app-full-name" class="form-control" required></div>
+                    <div class="form-group"><label>Father/Spouse Name</label><input type="text" id="edit-app-father" class="form-control"></div>
+                    <div class="form-group"><label>DOB</label><input type="date" id="edit-app-dob" class="form-control" required></div>
+                    <div class="form-group"><label>Gender</label><select id="edit-app-gender" class="form-control" required><option value="Male">Male</option><option value="Female">Female</option><option value="Other">Other</option></select></div>
+                    <div class="form-group"><label>Blood Group</label><select id="edit-app-blood" class="form-control" required><option value="A+">A+</option><option value="A-">A-</option><option value="B+">B+</option><option value="B-">B-</option><option value="AB+">AB+</option><option value="AB-">AB-</option><option value="O+">O+</option><option value="O-">O-</option></select></div>
+                    <div class="form-group"><label>Phone</label><input type="tel" id="edit-app-phone" class="form-control strict-tel-input" inputmode="numeric" required></div>
+                    <div class="form-group"><label>Alternate Phone</label><input type="tel" id="edit-app-alt-phone" class="form-control strict-tel-input" inputmode="numeric"></div>
+                    <div class="form-group"><label>Email</label><input type="email" id="edit-app-email" class="form-control"></div>
+                    <div class="form-group"><label>Requested Category</label><select id="edit-app-req-category" class="form-control"></select></div>
+                    <div class="form-group"><label>Occupation</label><input type="text" id="edit-app-occupation" class="form-control"></div>
+                    <div class="form-group"><label>Organization</label><input type="text" id="edit-app-organization" class="form-control"></div>
+                    <div class="form-group"><label>Aadhaar Number</label><input type="tel" id="edit-app-aadhaar" class="form-control strict-tel-input" maxlength="12" inputmode="numeric"></div>
+                    <div class="form-group"><label>EPIC Number</label><input type="text" id="edit-app-epic" class="form-control" maxlength="16" style="text-transform:uppercase;"></div>
+                    <div class="form-group"><label>Document Type</label><select id="edit-app-id-doc-type" class="form-control"><option value="AADHAAR">Aadhaar</option><option value="EPIC">EPIC</option></select></div>
+                    <div class="form-group"><label>E-Sign Name</label><input type="text" id="edit-app-esign-name" class="form-control" required></div>
+                    <div class="form-group"><label>E-Sign Place</label><input type="text" id="edit-app-esign-place" class="form-control" required></div>
+                    <div class="form-group"><label>Address</label><input type="text" id="edit-app-address" class="form-control" required></div>
+                    <div class="form-group"><label>City</label><input type="text" id="edit-app-city" class="form-control"></div>
+                    <div class="form-group"><label>District</label><input type="text" id="edit-app-district" class="form-control"></div>
+                    <div class="form-group"><label>State</label><input type="text" id="edit-app-state" class="form-control"></div>
+                    <div class="form-group"><label>Pincode</label><input type="tel" id="edit-app-pincode" class="form-control strict-tel-input" maxlength="6" inputmode="numeric"></div>
+                </div>
+                <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                    <button type="submit" id="save-app-edit-btn" class="btn btn-success" style="width:auto;"><i class="fa-solid fa-floppy-disk"></i> Save Changes</button>
+                    <button type="button" id="cancel-app-edit-btn" class="btn btn-outline" style="width:auto;"><i class="fa-solid fa-xmark"></i> Cancel</button>
+                </div>
+            </form>
+
+            <div id="approve-decision-section" class="form-panel" style="margin-top:18px; margin-bottom:0;">
+                <h4 style="margin:0 0 14px 0;"><i class="fa-solid fa-check-to-slot text-primary"></i> Approval Decision (Generates MNC ID Card PDF &amp; Emails via SMTP)</h4>
+                <div class="responsive-form-grid">
+                    <div class="form-group"><label for="approve-category">Category *</label><select id="approve-category" class="form-control"></select></div>
+                    <div class="form-group"><label for="approve-role">Assigned Role</label><input type="text" id="approve-role" class="form-control" placeholder="e.g. Regional Coordinator"></div>
+                    <div class="form-group"><label for="approve-issue-date">Date of Issue</label><input type="date" id="approve-issue-date" class="form-control"></div>
+                    <div class="form-group"><label for="approve-expiry">Date of Expiry (Blank = Lifetime)</label><input type="date" id="approve-expiry" class="form-control"></div>
+                    <div class="form-group"><label for="approve-signing-authority">Signing Authority</label><select id="approve-signing-authority" class="form-control"></select></div>
+                    <div class="form-group"><label for="reject-reason-input">Rejection Reason (If Rejecting)</label><input type="text" id="reject-reason-input" class="form-control" placeholder="Optional reason sent by email"></div>
+                </div>
+                <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                    <button type="button" id="confirm-approve-btn" class="btn btn-success" style="width:auto;"><i class="fa-solid fa-check"></i> Approve, Generate ID &amp; Email</button>
+                    <button type="button" id="reject-application-btn" class="btn btn-danger" style="width:auto;"><i class="fa-solid fa-xmark"></i> Reject &amp; Notify</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MEMBER EDIT MODAL -->
+    <div id="member-edit-modal" class="mm-modal-overlay hidden">
+        <div class="mm-modal-box mm-modal-box-sm">
+            <div class="mm-modal-header">
+                <h3><i class="fa-solid fa-user-pen text-primary"></i> Edit Member</h3>
+                <button type="button" id="close-member-edit-modal" class="mm-modal-close"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <p id="edit-member-name" style="font-weight:800; color:#FFFFFF; margin-bottom:14px;"></p>
+            <div class="form-group"><label for="edit-member-category">Category</label><select id="edit-member-category" class="form-control"></select></div>
+            <div class="form-group"><label for="edit-member-role">Role</label><input type="text" id="edit-member-role" class="form-control"></div>
+            <div class="form-group"><label for="edit-member-issue">Date of Issue</label><input type="date" id="edit-member-issue" class="form-control"></div>
+            <div class="form-group"><label for="edit-member-expiry">Date of Expiry (Blank = Lifetime)</label><input type="date" id="edit-member-expiry" class="form-control"></div>
+            <div class="form-group"><label for="edit-member-signing-authority">Signing Authority</label><select id="edit-member-signing-authority" class="form-control"></select></div>
+            <div class="form-group">
+                <label for="edit-member-status">Status</label>
+                <select id="edit-member-status" class="form-control">
+                    <option value="active">Active</option>
+                    <option value="expired">Expired</option>
+                    <option value="revoked">Revoked</option>
+                </select>
+            </div>
+            <button type="button" id="save-member-edit-btn" class="btn btn-primary" style="width:auto;"><i class="fa-solid fa-floppy-disk"></i> Save &amp; Sync ID Card</button>
+        </div>
+    </div>
+
+    <!-- MEMBERSHIP RENEWAL MODAL -->
+    <div id="member-renew-modal" class="mm-modal-overlay hidden">
+        <div class="mm-modal-box mm-modal-box-sm">
+            <div class="mm-modal-header">
+                <h3><i class="fa-solid fa-rotate text-primary"></i> Renew Membership</h3>
+                <button type="button" id="close-member-renew-modal" class="mm-modal-close"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div id="renew-member-info" style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.14); border-radius:12px; padding:12px 14px; margin-bottom:16px; font-size:0.88rem; color:#E2E8F0;"></div>
+            <div class="form-group">
+                <label for="renew-new-expiry">New Expiry Date (Blank = Lifetime)</label>
+                <input type="date" id="renew-new-expiry" class="form-control">
+                <div class="renew-presets">
+                    <button type="button" class="renew-preset-btn" data-months="6">+6 Months</button>
+                    <button type="button" class="renew-preset-btn" data-months="12">+1 Year</button>
+                    <button type="button" class="renew-preset-btn" data-months="24">+2 Years</button>
+                    <button type="button" class="renew-preset-btn" data-months="0">Lifetime</button>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="renew-signing-authority">Signing Authority</label>
+                <select id="renew-signing-authority" class="form-control"></select>
+            </div>
+            <p style="font-size:0.82rem; color:var(--admin-text-light); margin-bottom:16px;">
+                <i class="fa-solid fa-envelope-circle-check" style="color:#34d399;"></i>
+                Renewing replaces the member's PDF ID Card at the exact same URL and emails the full PDF via Python SMTP.
+            </p>
+            <button type="button" id="confirm-renew-member-btn" class="btn btn-success" style="width:auto;">
+                <i class="fa-solid fa-check-double"></i> Renew &amp; Email ID Card
+            </button>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <!-- V3.1 Admin Motion Micro-Enhancer (Scroll Laser, 3D Card Tilt & Click Ripples) -->
+    <script>
+        (function () {
+            const bar = document.getElementById('tiranga-scroll-progress');
+            if (bar) {
+                const syncBar = () => {
+                    const top = window.scrollY || document.documentElement.scrollTop || 0;
+                    const max = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+                    bar.style.width = (max > 0 ? Math.min(100, Math.max(0, (top / max) * 100)) : 0) + '%';
+                };
+                window.addEventListener('scroll', syncBar, { passive: true });
+                window.addEventListener('resize', syncBar, { passive: true });
+                syncBar();
+            }
+            if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            if (window.matchMedia('(pointer: fine)').matches) {
+                document.querySelectorAll('.admin-card[data-tilt]').forEach((card) => {
+                    card.addEventListener('mousemove', (e) => {
+                        const r = card.getBoundingClientRect();
+                        const rx = (0.5 - (e.clientY - r.top) / r.height) * 8;
+                        const ry = ((e.clientX - r.left) / r.width - 0.5) * 8;
+                        card.style.transform = `perspective(900px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translateY(-6px)`;
+                    });
+                    card.addEventListener('mouseleave', () => { card.style.transform = ''; });
+                });
+            }
+            document.addEventListener('click', (e) => {
+                const btn = e.target.closest('.btn, .member-subtab-btn');
+                if (!btn || btn.disabled) return;
+                const r = btn.getBoundingClientRect();
+                const sz = Math.max(r.width, r.height) * 0.7;
+                const rip = document.createElement('span');
+                rip.className = 'nhf-ripple';
+                rip.style.cssText = `width:${sz}px;height:${sz}px;left:${e.clientX - r.left - sz / 2}px;top:${e.clientY - r.top - sz / 2}px;`;
+                btn.appendChild(rip);
+                setTimeout(() => rip.remove(), 620);
+            });
+        })();
+    </script>
+
+    <script src="admin.js"></script>
+</body>
+</html>
