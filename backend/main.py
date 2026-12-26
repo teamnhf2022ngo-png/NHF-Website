@@ -276,10 +276,6 @@ async def public_bootstrap():
 async def public_verify_member(id: str = Query(..., min_length=2, max_length=64)):
     """Dedicated verification endpoint for QR scans & /verify page."""
     clean_id = id.strip()
-    try:
-        await sb.rpc("sync_expired_memberships")
-    except Exception:
-        pass
 
     rows = await sb.select(
         "members",
